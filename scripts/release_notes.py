@@ -35,10 +35,9 @@ def fail(title: str, message: str) -> NoReturn:
 
 
 def changelog_section(text: str, version: str) -> str:
-    """The lines after "## [<version>]" (or the older "## <version>") up to the next
-    heading of that level or the link references at the bottom, without surrounding
-    blank lines."""
-    heading = re.compile(rf"^## \[?{re.escape(version)}\]?(\s|$)")
+    """The lines after "## [<version>]" up to the next heading of that level or the link
+    references at the bottom, without surrounding blank lines."""
+    heading = re.compile(rf"^## \[{re.escape(version)}\](\s|$)")
     lines: list[str] | None = None
     for line in text.splitlines():
         if lines is None:
@@ -65,7 +64,8 @@ def main() -> None:
         )
 
     section = changelog_section(CHANGELOG.read_text(), version)
-    if not section:
+    # Sub-headings alone ("### Added" with nothing under it) aren't notes.
+    if not any(line.strip() and not line.startswith("#") for line in section.splitlines()):
         fail(
             "No changelog section",
             f'CHANGELOG.md has no "## [{version}]" section with notes',
