@@ -9,3 +9,5 @@ htmlcov/
 dump/
 raw/
 .env
+# fios_router.zip, built as the release workflow does
+build/

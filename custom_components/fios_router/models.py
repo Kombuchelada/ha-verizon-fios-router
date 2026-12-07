@@ -23,7 +23,9 @@ _CONNECTION = {
     **dict.fromkeys((9, 250), "2.4 GHz IoT"),
 }
 
-FIRMWARE_UPGRADE_IN_PROGRESS = 1  # getFirmwareUpgradeStatus: 0 idle, 1 in progress, 2 failed, 3 invalid
+FIRMWARE_UPGRADE_IN_PROGRESS = (
+    1  # getFirmwareUpgradeStatus: 0 idle, 1 in progress, 2 failed, 3 invalid
+)
 
 
 @dataclass(frozen=True)

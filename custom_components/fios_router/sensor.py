@@ -17,9 +17,9 @@ from homeassistant.const import EntityCategory, UnitOfDataRate, UnitOfInformatio
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import PORT_NAMES
 from .coordinator import FiosConfigEntry, FiosCoordinator, RouterState
 from .entity import FiosEntity
-from .const import PORT_NAMES
 
 PARALLEL_UPDATES = 0
 

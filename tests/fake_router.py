@@ -9,6 +9,7 @@ sends is recorded in `calls`.
 from __future__ import annotations
 
 import base64
+from collections.abc import Callable
 import copy
 import datetime
 import ipaddress
@@ -16,7 +17,7 @@ import json
 import pathlib
 import secrets
 import ssl
-from typing import Any, Callable
+from typing import Any
 
 from aiohttp import web
 from cryptography import x509
@@ -28,7 +29,13 @@ FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 USER = "admin"
 PASSWORD = "correct-horse"
 # Everything the router answers without changing anything. Any other request is a write.
-READ_PATHS = ("/CRSP/get", "/CRSP/tr181/getParameterValues", "/CRSP/open/", "/CRSP/logout", "/CreateXSRFToken")
+READ_PATHS = (
+    "/CRSP/get",
+    "/CRSP/tr181/getParameterValues",
+    "/CRSP/open/",
+    "/CRSP/logout",
+    "/CreateXSRFToken",
+)
 
 
 def load_fixture(name: str) -> Any:
@@ -132,7 +139,7 @@ class FakeRouter:
         await self._runner.setup()
         site = web.TCPSite(self._runner, "127.0.0.1", 0, ssl_context=ssl_ctx)
         await site.start()
-        port = site._server.sockets[0].getsockname()[1]  # noqa: SLF001
+        port = site._server.sockets[0].getsockname()[1]
         self.base_url = f"127.0.0.1:{port}"
 
     async def stop(self) -> None:
@@ -153,7 +160,7 @@ class FakeRouter:
         return await handler(request)
 
     async def _dispatch(self, request: web.Request) -> web.Response:
-        path, method, body = request.path, request.method, request["body"]
+        path, body = request.path, request["body"]
 
         if path == "/CRSP/open/getLoginToken":
             return web.json_response({"failedCount": self.failed_count})
@@ -216,7 +223,9 @@ class FakeRouter:
         return copy.deepcopy(self.data["/CRSP/getWifiDetailsByNetworkType"])
 
     def _firmware_status(self, body: Any) -> Any:
-        return copy.deepcopy(self.data["/CRSP/getFirmwareUpgradeStatus"]) if "kind" in body else None
+        return (
+            copy.deepcopy(self.data["/CRSP/getFirmwareUpgradeStatus"]) if "kind" in body else None
+        )
 
     def _update_wifi(self, body: Any, _path: str) -> Any:
         assert body["networkType"] == 1, body
@@ -224,7 +233,11 @@ class FakeRouter:
         details = self.data["/CRSP/getWifiDetailsByNetworkType"]
         for w in details["wifiInfoList"]:
             # With SON on, the router applies the SON band's setting to every band.
-            src = bands.get(details["sonRadioAlias"]) if details.get("sonEnabled") else bands.get(w["radioAlias"])
+            src = (
+                bands.get(details["sonRadioAlias"])
+                if details.get("sonEnabled")
+                else bands.get(w["radioAlias"])
+            )
             if src:
                 w["enabled"] = src["enabled"]
         return {"isConnectedViaWifi": False}

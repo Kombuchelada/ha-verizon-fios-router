@@ -9,7 +9,6 @@ import logging
 from typing import Any
 
 from aiohttp import CookieJar
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -32,7 +31,9 @@ LAST_BOOT_TOLERANCE = timedelta(minutes=1)
 type FiosConfigEntry = ConfigEntry[FiosCoordinator]
 
 
-def create_client(hass: HomeAssistant, data: Mapping[str, Any], auto_cleanup: bool = True) -> FiosClient:
+def create_client(
+    hass: HomeAssistant, data: Mapping[str, Any], auto_cleanup: bool = True
+) -> FiosClient:
     """A client on its own session: the certificate is self-signed and the router
     lives on an IP address, whose cookies aiohttp's default jar refuses."""
     session = async_create_clientsession(
@@ -66,7 +67,9 @@ class FiosCoordinator(DataUpdateCoordinator[RouterState]):
             ),
         )
         self.client = client
-        self._store: Store[dict] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}.known_macs")
+        self._store: Store[dict] = Store(
+            hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}.known_macs"
+        )
         self._known_macs: set[str] | None = None
 
     async def _async_update_data(self) -> RouterState:
@@ -110,8 +113,18 @@ class FiosCoordinator(DataUpdateCoordinator[RouterState]):
     def _derive_rates(self, state: RouterState) -> None:
         prev = self.data.snapshot if self.data else None
         cur = state.snapshot
-        counters = (prev.counters_ms, cur.counters_ms, prev.wan_rx_bytes, cur.wan_rx_bytes,
-                    prev.wan_tx_bytes, cur.wan_tx_bytes) if prev else (None,)
+        counters = (
+            (
+                prev.counters_ms,
+                cur.counters_ms,
+                prev.wan_rx_bytes,
+                cur.wan_rx_bytes,
+                prev.wan_tx_bytes,
+                cur.wan_tx_bytes,
+            )
+            if prev
+            else (None,)
+        )
         if None in counters:
             return
         seconds = (cur.counters_ms - prev.counters_ms) / 1000
@@ -144,6 +157,8 @@ class FiosCoordinator(DataUpdateCoordinator[RouterState]):
 
     def _update_device_firmware(self, snap: Snapshot) -> None:
         registry = dr.async_get(self.hass)
-        device = registry.async_get_device_by_identifier((DOMAIN, snap.serial), self.config_entry.entry_id)
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, snap.serial), self.config_entry.entry_id
+        )
         if device and device.sw_version != snap.firmware:
             registry.async_update_device(device.id, sw_version=snap.firmware)

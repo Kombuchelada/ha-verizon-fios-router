@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Any
 
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.fios_router.const import DOMAIN
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
-from homeassistant.core import HomeAssistant
 
 from .fake_router import PASSWORD, USER, FakeRouter, load_fixture, self_signed_context
 
@@ -40,13 +40,20 @@ def entry_data(router: FakeRouter) -> dict[str, Any]:
 
 @pytest.fixture
 def entry(hass: HomeAssistant, entry_data: dict[str, Any]) -> MockConfigEntry:
-    entry = MockConfigEntry(domain=DOMAIN, data=entry_data, unique_id=load_fixture("CRSP_getRouterDetails")["serialNumber"], title="Fios router")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=entry_data,
+        unique_id=load_fixture("CRSP_getRouterDetails")["serialNumber"],
+        title="Fios router",
+    )
     entry.add_to_hass(hass)
     return entry
 
 
 @pytest.fixture
-async def loaded(hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter) -> MockConfigEntry:
+async def loaded(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
+) -> MockConfigEntry:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return entry

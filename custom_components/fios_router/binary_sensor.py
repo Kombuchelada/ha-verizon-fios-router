@@ -14,9 +14,9 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import PORT_NAMES
 from .coordinator import FiosConfigEntry, FiosCoordinator
 from .entity import FiosEntity
-from .const import PORT_NAMES
 from .models import Snapshot
 
 PARALLEL_UPDATES = 0
@@ -64,7 +64,9 @@ async def async_setup_entry(
 class FiosBinarySensor(FiosEntity, BinarySensorEntity):
     entity_description: FiosBinarySensorDescription
 
-    def __init__(self, coordinator: FiosCoordinator, description: FiosBinarySensorDescription) -> None:
+    def __init__(
+        self, coordinator: FiosCoordinator, description: FiosBinarySensorDescription
+    ) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
 

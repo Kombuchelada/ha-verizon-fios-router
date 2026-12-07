@@ -45,7 +45,17 @@ RAW = {
 }
 # What must not survive. For addresses, the part that identifies the household:
 # the IPv6 /64, and the MAC inside the EUI-64. For the SSID, the name before -Guest.
-ORIGINALS = [MAC, OTHER_MAC, PUBLIC_V4, "2600:4040:a1b2:c3d4", "a683:e7ff:fe12:3456", HOSTNAME, SERIAL, WIFI_KEY, "SmithHouse"]
+ORIGINALS = [
+    MAC,
+    OTHER_MAC,
+    PUBLIC_V4,
+    "2600:4040:a1b2:c3d4",
+    "a683:e7ff:fe12:3456",
+    HOSTNAME,
+    SERIAL,
+    WIFI_KEY,
+    "SmithHouse",
+]
 
 
 @pytest.fixture
