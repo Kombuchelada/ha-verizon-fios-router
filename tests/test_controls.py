@@ -14,7 +14,6 @@ from homeassistant.helpers import entity_registry as er
 from . import tick
 from .fake_router import FakeRouter
 
-READ_ONLY = ("/CRSP/get", "/CRSP/tr181/getParameterValues", "/CRSP/open/", "/CRSP/logout", "/CreateXSRFToken")
 MAC = "02:00:00:00:00:06"
 
 
@@ -23,14 +22,10 @@ async def _call(hass: HomeAssistant, domain: str, service: str, entity_id: str) 
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-def _writes(router: FakeRouter) -> list[tuple[str, object]]:
-    return [(p, b) for _, p, b in router.calls if not p.startswith(READ_ONLY)]
-
-
 async def test_polling_never_writes(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
     for _ in range(3):
         await tick(hass, seconds=61)
-    assert _writes(router) == []
+    assert router.writes_seen() == []
 
 
 async def test_upnp_switch_round_trip(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
@@ -40,7 +35,7 @@ async def test_upnp_switch_round_trip(hass: HomeAssistant, loaded: MockConfigEnt
     assert hass.states.get(entity_id).state == STATE_ON
     await _call(hass, "switch", "turn_off", entity_id)
     assert hass.states.get(entity_id).state == STATE_OFF
-    assert _writes(router) == [
+    assert router.writes_seen() == [
         ("/CRSP/updateUpnpConfig", {"enabled": True, "autoCleanEnabled": True}),
         ("/CRSP/updateUpnpConfig", {"enabled": False, "autoCleanEnabled": True}),
     ]
@@ -54,7 +49,7 @@ async def test_guest_wifi_with_son_writes_only_the_son_band(
     await _call(hass, "switch", "turn_on", entity_id)
     # Held at the requested state while the radios settle...
     assert hass.states.get(entity_id).state == STATE_ON
-    assert _writes(router) == [
+    assert router.writes_seen() == [
         (
             "/CRSP/updateWifiDetailsByNetworkType",
             {"networkType": 1, "wifiInfoList": [{"radioAlias": "WLAN_24G", "enabled": True}]},
@@ -72,7 +67,7 @@ async def test_guest_wifi_without_son_writes_every_band(
     router.data["/CRSP/getWifiDetailsByNetworkType"]["sonEnabled"] = False
     await tick(hass, seconds=61)
     await _call(hass, "switch", "turn_on", "switch.fios_router_guest_wi_fi")
-    (path, body), = _writes(router)
+    (path, body), = router.writes_seen()
     assert sorted(b["radioAlias"] for b in body["wifiInfoList"]) == ["WLAN_24G", "WLAN_5G", "WLAN_6G"]
     assert all(b == {"radioAlias": b["radioAlias"], "enabled": True} for b in body["wifiInfoList"])
 
@@ -92,7 +87,7 @@ async def test_internet_access_switch_blocks_one_device(
     assert hass.states.get(entity_id).state == STATE_OFF
     await _call(hass, "switch", "turn_on", entity_id)
     assert hass.states.get(entity_id).state == STATE_ON
-    assert _writes(router) == [
+    assert router.writes_seen() == [
         (f"/CRSP/updateDeviceDetails/{MAC}", {"blocked": True}),
         (f"/CRSP/updateDeviceDetails/{MAC}", {"blocked": False}),
     ]
@@ -102,7 +97,7 @@ async def test_reboot_sends_only_a_reboot(hass: HomeAssistant, loaded: MockConfi
     await _call(hass, "button", "press", "button.fios_router_reboot")
     assert router.reboots == 1
     # action 1/2 on this endpoint are factory resets; the body must be exactly this.
-    assert _writes(router) == [("/CRSP/updateRouterDetails", {"action": 0})]
+    assert router.writes_seen() == [("/CRSP/updateRouterDetails", {"action": 0})]
 
 
 async def test_refused_write_surfaces_as_an_error(
@@ -123,7 +118,7 @@ async def test_client_refuses_any_other_router_details_body(
 ) -> None:
     with pytest.raises(ValueError):
         await loaded.runtime_data.client.call("/CRSP/updateRouterDetails", {"action": 1})
-    assert _writes(router) == []
+    assert router.writes_seen() == []
 
 
 async def test_guest_wifi_second_press_restarts_the_wait(
