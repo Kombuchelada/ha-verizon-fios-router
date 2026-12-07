@@ -1,0 +1,109 @@
+# Publishes a release when a v<version> tag is pushed: checks the tag against manifest.json
+# and CHANGELOG.md, runs the tests, builds fios_router.zip and creates the GitHub release with
+# its notes from CHANGELOG.md and the zip attached. docs/RELEASING.md lists the steps.
+#
+# Running it by hand (workflow_dispatch) is a dry run: it checks the changelog, runs the tests,
+# builds the zip (kept as a workflow artifact), shows the release notes it would publish in the
+# run summary, and publishes nothing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    # Explicit, so steps run with -eo pipefail.
+    shell: bash
+
+env:
+  DRY_RUN: ${{ github.event_name != 'push' }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  check:
+    name: Check the version and changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # A dry run starts from a branch, not a tag, so it checks only the changelog.
+      - name: Check the tag matches manifest.json and CHANGELOG.md has notes for it
+        id: version
+        run: |
+          if [[ "$DRY_RUN" == true ]]; then
+            python3 scripts/release_notes.py > /dev/null
+          else
+            python3 scripts/release_notes.py --tag "$TAG" > /dev/null
+          fi
+          echo "version=$(jq -r .version custom_components/fios_router/manifest.json)" >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests
+    needs: check
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    name: ${{ github.event_name == 'push' && 'Build and publish' || 'Dry run (build only)' }}
+    needs: [check, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # The integration's folder at the zip's root, as HACS and a manual install unpack it
+      # into custom_components/fios_router/.
+      - name: Build fios_router.zip
+        run: |
+          mkdir -p build
+          (cd custom_components/fios_router && zip -r -X ../../build/fios_router.zip . -x '*__pycache__*')
+          unzip -l build/fios_router.zip
+
+      - name: Write the release notes
+        run: |
+          tag_args=()
+          if [[ "$DRY_RUN" != true ]]; then tag_args=(--tag "$TAG"); fi
+          python3 scripts/release_notes.py "${tag_args[@]}" build/fios_router.zip > "$RUNNER_TEMP/notes.md"
+          {
+            if [[ "$DRY_RUN" == true ]]; then
+              echo "# Dry run: release notes for $VERSION (not published)"
+            else
+              echo "# Release notes for $VERSION"
+            fi
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fios_router-${{ env.VERSION }}
+          path: build/fios_router.zip
+          if-no-files-found: error
+
+      - name: Publish the GitHub release
+        if: env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" build/fios_router.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"

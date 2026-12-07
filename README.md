@@ -4,6 +4,8 @@ A Home Assistant custom integration for the **Verizon Fios** router, installable
 
 [![Validate](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/validate.yml/badge.svg)](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/validate.yml)
 [![Tests](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/tests.yml/badge.svg)](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/tests.yml)
+[![Lint](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/lint.yml/badge.svg)](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/lint.yml)
+[![Latest release](https://img.shields.io/github/v/release/Kombuchelada/ha-verizon-fios-router)](https://github.com/Kombuchelada/ha-verizon-fios-router/releases/latest)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
 
 Verizon publishes no API, SNMP or SSH for these routers. This integration speaks the same undocumented `/CRSP/*` JSON API the router's own admin page uses, documented in [docs/API.md](docs/API.md).
@@ -48,7 +50,7 @@ Requires Home Assistant **2026.8.0** or newer.
 
 ### Manual
 
-Copy `custom_components/fios_router/` from the [latest release](https://github.com/Kombuchelada/ha-verizon-fios-router/releases/latest) into `<config>/custom_components/`, so you have `<config>/custom_components/fios_router/manifest.json`. Restart Home Assistant.
+Download `fios_router.zip` from the [latest release](https://github.com/Kombuchelada/ha-verizon-fios-router/releases/latest) and unzip it into `<config>/custom_components/fios_router/`, so you have `<config>/custom_components/fios_router/manifest.json`. Restart Home Assistant. (0.1.0 has no zip: copy `custom_components/fios_router/` from its source archive instead.)
 
 ## Configuration
 
@@ -118,6 +120,15 @@ python3.14 -m venv .venv
 ```
 
 The tests run Home Assistant with the integration against an HTTPS fake router (`tests/fake_router.py`) that enforces the real login, cookie and XSRF rules and serves sanitized sample responses from a CHR30A (`tests/fixtures/`). They never contact a real router. CI runs them on the pinned Home Assistant release and on the oldest supported one, plus hassfest and HACS validation.
+
+Lint and format with [ruff](https://docs.astral.sh/ruff/), at the version CI pins in `requirements_lint.txt` (settings in `pyproject.toml`); CI also checks the workflows with [actionlint](https://github.com/rhysd/actionlint):
+
+```sh
+uvx ruff@0.17.6 check .
+uvx ruff@0.17.6 format .
+```
+
+Releases are cut by pushing a version tag; see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 
