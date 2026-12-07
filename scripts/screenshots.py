@@ -19,7 +19,7 @@ integration's manifest names a FORBIDDEN one, which is checked before Home
 Assistant starts. Once Home Assistant is up, a tripwire refuses to go on if one
 loaded anyway. A run takes about two minutes.
 
-Setup (once, in the dev venv from README › Development):
+Setup (once, in the dev venv from README > Development):
 
     .venv/bin/pip install -r requirements_screenshots.txt
 
@@ -34,11 +34,13 @@ chromium`), else the system's chromium / google-chrome, or --chromium PATH.
 Between runs only live values differ: the clock times on the history graph's
 axis and in its date-range picker.
 """
+
 from __future__ import annotations
 
 import argparse
 import asyncio
 import contextlib
+from datetime import UTC, datetime
 import json
 import os
 import pathlib
@@ -49,7 +51,6 @@ import socket
 import sys
 import tempfile
 import time
-from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 import aiohttp
@@ -58,7 +59,7 @@ from homeassistant.components.http import config as http_config
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))  # fake_router alone: the tests package pulls in pytest
 
-from fake_router import PASSWORD, USER, FakeRouter, self_signed_context
+from fake_router import PASSWORD, USER, FakeRouter, self_signed_context  # noqa: E402  (after the sys.path line)
 
 DOMAIN = "fios_router"
 HISTORY_KEY = "wan_download_rate"  # unique_id suffix of the entity whose history is shot
@@ -109,7 +110,12 @@ def http_storage(port: int) -> dict:
         "minor_version": http_config.STORAGE_MINOR_VERSION,
         "key": http_config.STORAGE_KEY,
         "data": {
-            "stable": {**stable, "created_at": "2026-01-01T00:00:00+00:00", "error": None, "error_message": None},
+            "stable": {
+                **stable,
+                "created_at": "2026-01-01T00:00:00+00:00",
+                "error": None,
+                "error_message": None,
+            },
             "pending": None,
             "yaml_migration_done": True,
         },
@@ -117,15 +123,35 @@ def http_storage(port: int) -> dict:
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--out", type=pathlib.Path, default=ROOT / "docs" / "images",
-                   help="output directory for the PNGs (default: docs/images)")
-    p.add_argument("--port", type=int, default=0, help="Home Assistant port on 127.0.0.1 (default: 0, a free one)")
-    p.add_argument("--viewport", default="1280x1000",
-                   help="browser viewport, WIDTHxHEIGHT in CSS pixels (default: %(default)s)")
-    p.add_argument("--scale", type=float, default=1,
-                   help="device scale factor; image size = viewport x scale (default: %(default)s)")
-    p.add_argument("--chromium", help="Chromium/Chrome executable (default: Playwright's, else the system's)")
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    p.add_argument(
+        "--out",
+        type=pathlib.Path,
+        default=ROOT / "docs" / "images",
+        help="output directory for the PNGs (default: docs/images)",
+    )
+    p.add_argument(
+        "--port",
+        type=int,
+        default=0,
+        help="Home Assistant port on 127.0.0.1 (default: 0, a free one)",
+    )
+    p.add_argument(
+        "--viewport",
+        default="1280x1000",
+        help="browser viewport, WIDTHxHEIGHT in CSS pixels (default: %(default)s)",
+    )
+    p.add_argument(
+        "--scale",
+        type=float,
+        default=1,
+        help="device scale factor; image size = viewport x scale (default: %(default)s)",
+    )
+    p.add_argument(
+        "--chromium", help="Chromium/Chrome executable (default: Playwright's, else the system's)"
+    )
     args = p.parse_args()
     try:
         w, h = (int(x) for x in args.viewport.lower().split("x"))
@@ -162,7 +188,12 @@ class HomeAssistant:
         (self.config / "custom_components").mkdir()
         (self.config / "custom_components" / DOMAIN).symlink_to(ROOT / "custom_components" / DOMAIN)
         self.proc = await asyncio.create_subprocess_exec(
-            sys.executable, "-m", "homeassistant", "--config", str(self.config), "--skip-pip",
+            sys.executable,
+            "-m",
+            "homeassistant",
+            "--config",
+            str(self.config),
+            "--skip-pip",
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,
             start_new_session=True,  # its own process group, so stop() reaches any children
@@ -171,7 +202,9 @@ class HomeAssistant:
         deadline = time.monotonic() + STARTUP_TIMEOUT
         while time.monotonic() < deadline:
             if self.proc.returncode is not None:
-                raise RuntimeError(f"Home Assistant exited with {self.proc.returncode}\n{self.log_tail()}")
+                raise RuntimeError(
+                    f"Home Assistant exited with {self.proc.returncode}\n{self.log_tail()}"
+                )
             with contextlib.suppress(aiohttp.ClientError):
                 async with session.get(f"{self.url}/api/onboarding") as r:
                     if r.status == 200:
@@ -181,7 +214,11 @@ class HomeAssistant:
 
     def log_tail(self, lines: int = 40) -> str:
         path = self.config / "home-assistant.log"
-        return "\n".join(path.read_text(errors="replace").splitlines()[-lines:]) if path.exists() else "(no log)"
+        return (
+            "\n".join(path.read_text(errors="replace").splitlines()[-lines:])
+            if path.exists()
+            else "(no log)"
+        )
 
     async def stop(self) -> None:
         if not self.proc or self.proc.returncode is not None:
@@ -203,8 +240,13 @@ class HomeAssistant:
         client_id = f"{self.url}/"
         async with session.post(
             f"{self.url}/api/onboarding/users",
-            json={"client_id": client_id, "name": "Demo", "username": "demo",
-                  "password": secrets.token_urlsafe(16), "language": "en"},
+            json={
+                "client_id": client_id,
+                "name": "Demo",
+                "username": "demo",
+                "password": secrets.token_urlsafe(16),
+                "language": "en",
+            },
         ) as r:
             r.raise_for_status()
             code = (await r.json())["auth_code"]
@@ -234,7 +276,8 @@ class HomeAssistant:
         if flow["type"] != "form" or flow["step_id"] != "user":
             raise RuntimeError(f"config flow did not start at the user step: {flow}")
         async with session.post(
-            f"{flow_url}/{flow['flow_id']}", headers=self._auth(),
+            f"{flow_url}/{flow['flow_id']}",
+            headers=self._auth(),
             json={"host": host, "username": USER, "password": PASSWORD},
         ) as r:
             r.raise_for_status()
@@ -264,7 +307,9 @@ class HomeAssistant:
             r.raise_for_status()
             return {s["entity_id"]: s["state"] for s in await r.json()}
 
-    async def wait_loaded(self, session: aiohttp.ClientSession, entry_id: str) -> tuple[str, dict[str, str]]:
+    async def wait_loaded(
+        self, session: aiohttp.ClientSession, entry_id: str
+    ) -> tuple[str, dict[str, str]]:
         """Wait until every entity of the entry has a state.
 
         Returns the device id and the entity ids keyed by unique_id (serial_key).
@@ -272,13 +317,22 @@ class HomeAssistant:
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             devices, entities = await self.ws(
-                session, {"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}
+                session,
+                {"type": "config/device_registry/list"},
+                {"type": "config/entity_registry/list"},
             )
             device = next((d for d in devices if entry_id in d["config_entries"]), None)
-            mine = {e["unique_id"]: e["entity_id"] for e in entities
-                    if e["config_entry_id"] == entry_id and not e["disabled_by"]}
+            mine = {
+                e["unique_id"]: e["entity_id"]
+                for e in entities
+                if e["config_entry_id"] == entry_id and not e["disabled_by"]
+            }
             states = await self.states(session)
-            if device and mine and all(states.get(e, "unavailable") != "unavailable" for e in mine.values()):
+            if (
+                device
+                and mine
+                and all(states.get(e, "unavailable") != "unavailable" for e in mine.values())
+            ):
                 log(f"{len(mine)} entities loaded on device {device['id']}")
                 return device["id"], mine
             await asyncio.sleep(1)
@@ -289,7 +343,8 @@ class HomeAssistant:
         wait until the entity shows `expect`."""
         async with session.post(
             f"{self.url}/api/services/homeassistant/update_entity",
-            headers=self._auth(), json={"entity_id": entity_id},
+            headers=self._auth(),
+            json={"entity_id": entity_id},
         ) as r:
             r.raise_for_status()
         deadline = time.monotonic() + 30
@@ -305,8 +360,18 @@ class HomeAssistant:
         [result] = await self.ws(session, {"type": "repairs/list_issues"})
         core = [i for i in result["issues"] if i["domain"] == "homeassistant" and not i["ignored"]]
         if core:
-            await self.ws(session, *({"type": "repairs/ignore_issue", "domain": i["domain"],
-                                      "issue_id": i["issue_id"], "ignore": True} for i in core))
+            await self.ws(
+                session,
+                *(
+                    {
+                        "type": "repairs/ignore_issue",
+                        "domain": i["domain"],
+                        "issue_id": i["issue_id"],
+                        "ignore": True,
+                    }
+                    for i in core
+                ),
+            )
 
 
 def preflight() -> None:
@@ -334,7 +399,9 @@ def advance_wan_counters(fake: FakeRouter, down_mbps: int, up_mbps: int) -> None
             c["txBytes"] += up_mbps * 60 * 1_000_000 // 8
 
 
-async def shoot(args: argparse.Namespace, base: str, tokens: dict, pages: dict[str, tuple[str, str]]) -> list[pathlib.Path]:
+async def shoot(
+    args: argparse.Namespace, base: str, tokens: dict, pages: dict[str, tuple[str, str]]
+) -> list[pathlib.Path]:
     """Screenshot each page (name -> (path, element to wait for)) in light and dark."""
     from playwright.async_api import async_playwright
 
@@ -342,7 +409,9 @@ async def shoot(args: argparse.Namespace, base: str, tokens: dict, pages: dict[s
     written = []
     async with async_playwright() as pw:
         exe = args.chromium
-        if not exe and not pathlib.Path(pw.chromium.executable_path).exists():
+        if not exe and not await asyncio.to_thread(
+            pathlib.Path(pw.chromium.executable_path).exists
+        ):
             exe = shutil.which("chromium") or shutil.which("google-chrome")
         browser = await pw.chromium.launch(executable_path=exe)
         try:
@@ -358,7 +427,10 @@ async def shoot(args: argparse.Namespace, base: str, tokens: dict, pages: dict[s
                 await context.route(
                     lambda url: not url.startswith(base), lambda route: route.abort()
                 )
-                tokens = {**tokens, "expires": int(time.time() * 1000) + tokens["expires_in"] * 1000}
+                tokens = {
+                    **tokens,
+                    "expires": int(time.time() * 1000) + tokens["expires_in"] * 1000,
+                }
                 await context.add_init_script(
                     f"localStorage.setItem('hassTokens', {json.dumps(json.dumps(tokens))});"
                 )
@@ -394,7 +466,9 @@ async def run(args: argparse.Namespace) -> None:
             tokens = await hass.onboard(session)
             loaded = await hass.components(session)
             if loaded & FORBIDDEN:
-                raise RuntimeError(f"refusing to continue: {sorted(loaded & FORBIDDEN)} loaded anyway")
+                raise RuntimeError(
+                    f"refusing to continue: {sorted(loaded & FORBIDDEN)} loaded anyway"
+                )
             entry_id = await hass.add_integration(session, fake.base_url)
             device_id, entities = await hass.wait_loaded(session, entry_id)
             rate = entity(entities, HISTORY_KEY)
@@ -404,12 +478,21 @@ async def run(args: argparse.Namespace) -> None:
                 await hass.poll(session, rate, f"{down:.1f}")
             # Polls on request are debounced (10 s apart); give the last value a step's width too.
             await asyncio.sleep((datetime.now(UTC) - start).total_seconds() / len(WAN_PROFILE))
-            window = {"entity_id": rate, "start_date": start.isoformat(), "end_date": datetime.now(UTC).isoformat()}
+            window = {
+                "entity_id": rate,
+                "start_date": start.isoformat(),
+                "end_date": datetime.now(UTC).isoformat(),
+            }
             await hass.ignore_core_issues(session)
-            await shoot(args, hass.url, tokens, {
-                "device": (f"/config/devices/device/{device_id}", "ha-config-device-page"),
-                "history": (f"/history?{urlencode(window)}", "ha-panel-history"),
-            })
+            await shoot(
+                args,
+                hass.url,
+                tokens,
+                {
+                    "device": (f"/config/devices/device/{device_id}", "ha-config-device-page"),
+                    "history": (f"/history?{urlencode(window)}", "ha-panel-history"),
+                },
+            )
     finally:
         await hass.stop()
         await fake.stop()
@@ -433,7 +516,7 @@ def main() -> int:
         return 130
     except asyncio.CancelledError:
         return 143
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:
         log(f"failed: {err}")
         return 1
     finally:

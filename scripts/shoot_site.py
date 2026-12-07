@@ -3,7 +3,7 @@ at desktop and phone width, full page, and report any page wider than its viewpo
 
     .venv/bin/python scripts/shoot_site.py SITE_DIR SHOTS_DIR [--chromium PATH]
 
-Playwright comes from requirements_screenshots.txt (README › Development).
+Playwright comes from requirements_screenshots.txt (README > Development).
 
 Serves SITE_DIR on 127.0.0.1 for the run. --chromium (default /usr/bin/chromium if it
 exists) skips Playwright's own browser download. Exits 1 if a page scrolls sideways.
@@ -15,9 +15,9 @@ import argparse
 import functools
 import http.server
 import os
+from pathlib import Path
 import sys
 import threading
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
@@ -57,11 +57,15 @@ def main() -> int:
                     slug = str(rel.with_suffix("")).replace("/", "_")
                     for scheme in ("light", "dark"):
                         for name, (w, h) in WIDTHS.items():
-                            page = browser.new_page(viewport={"width": w, "height": h}, color_scheme=scheme)
+                            page = browser.new_page(
+                                viewport={"width": w, "height": h}, color_scheme=scheme
+                            )
                             page.goto(base + path, wait_until="networkidle")
                             scroll = page.evaluate("document.documentElement.scrollWidth")
                             if scroll > w:
-                                wide.append(f"{rel} {scheme} {name}: {scroll}px wide in a {w}px viewport")
+                                wide.append(
+                                    f"{rel} {scheme} {name}: {scroll}px wide in a {w}px viewport"
+                                )
                             shot = out / f"{slug}-{scheme}-{name}.png"
                             page.screenshot(path=shot, full_page=True)
                             print(shot)

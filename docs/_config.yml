@@ -17,6 +17,7 @@ theme: null
 exclude:
   - adr/
   - HOW_IT_WAS_BUILT.md
+  - RELEASING.md
 
 defaults:
   - scope:

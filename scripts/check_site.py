@@ -17,15 +17,15 @@ Exits 1 on any failure. Standard library only.
 from __future__ import annotations
 
 import argparse
+from html.parser import HTMLParser
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
-from html.parser import HTMLParser
-from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
+import xml.etree.ElementTree as ET
 
 SITE = "https://kombuchelada.github.io/ha-verizon-fios-router/"
 SKIP_PAGES = {"google7c70f79086bb94b9.html"}  # Search Console token, not a page
@@ -48,7 +48,11 @@ class Page(HTMLParser):
         for attr in ("href", "src"):
             if a.get(attr):
                 self.links.append(a[attr])
-        if tag == "meta" and (a.get("property") or a.get("name")) in ("og:url", "og:image", "twitter:image"):
+        if tag == "meta" and (a.get("property") or a.get("name")) in (
+            "og:url",
+            "og:image",
+            "twitter:image",
+        ):
             self.links.append(a["content"])
         self._in_ld = tag == "script" and a.get("type") == "application/ld+json"
 
@@ -95,7 +99,7 @@ def github_anchors(md: Path) -> set[str]:
     return anchors
 
 
-def check_markdown(md: Path, root: Path, parsed: dict[Path, "Page"]) -> tuple[int, list[str]]:
+def check_markdown(md: Path, root: Path, parsed: dict[Path, Page]) -> tuple[int, list[str]]:
     """Check a Markdown file's links: repo paths, heading anchors, and links into the site."""
     text = markdown_text(md)
     links = re.findall(r"\]\(([^)\s]+)\)", text)
@@ -110,7 +114,7 @@ def check_markdown(md: Path, root: Path, parsed: dict[Path, "Page"]) -> tuple[in
             if not file.is_file():
                 failures.append(f"{md.name}: {link} -> missing {file.relative_to(root)}")
             elif frag and frag not in parse(file, parsed).ids:
-                    failures.append(f"{md.name}: {link} -> no id {frag!r}")
+                failures.append(f"{md.name}: {link} -> no id {frag!r}")
             continue
         if urlsplit(link).scheme:
             continue  # external
@@ -127,7 +131,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("site", type=Path, help="built site directory")
     ap.add_argument("--vnu", default=os.environ.get("VNU"), help="vnu binary or vnu.jar")
-    ap.add_argument("--readme", type=Path, action="append", default=[], help="Markdown file to link-check")
+    ap.add_argument(
+        "--readme", type=Path, action="append", default=[], help="Markdown file to link-check"
+    )
     args = ap.parse_args()
     root: Path = args.site.resolve()
     failures: list[str] = []
@@ -158,7 +164,9 @@ def main() -> int:
             checked += 1
             file = target_file(root, url)
             if not file.is_file():
-                failures.append(f"{path.relative_to(root)}: {link} -> missing {file.relative_to(root)}")
+                failures.append(
+                    f"{path.relative_to(root)}: {link} -> missing {file.relative_to(root)}"
+                )
                 continue
             frag = urlsplit(url).fragment
             if frag and file.suffix == ".html" and frag not in parse(file, parsed).ids:
