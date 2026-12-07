@@ -51,4 +51,4 @@ In [`tests/test_setup.py`](https://github.com/Kombuchelada/ha-verizon-fios-route
 - `test_router_mid_boot_is_not_a_bad_password`: a 503 at login means unavailable, not reauth.
 - `test_config_flow_creates_entry`, `test_failed_setup_logs_out` and `test_unload_logs_out`: no session left behind.
 
-Turning `FiosAuthError` into `UpdateFailed` in the coordinator, so that polling retries the login, fails `test_password_changed_starts_reauth_and_stops` and `test_wrong_password_at_startup_never_retries`. Logout on shutdown has no test yet; [#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) adds one.
+Turning `FiosAuthError` into `UpdateFailed` in the coordinator, so that polling retries the login, fails `test_password_changed_starts_reauth_and_stops` and `test_wrong_password_at_startup_never_retries`. `test_shutdown_logs_out` checks that stopping Home Assistant logs out exactly once ([#11](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/11)).
