@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 
@@ -14,7 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from . import tick
-from .fake_router import FakeRouter
+from .fake_router import USER, FakeRouter
 
 
 def _broadband(router: FakeRouter) -> dict:
@@ -135,7 +136,7 @@ async def test_diagnostics_carry_no_secrets(
     assert router.data["/CRSP/getRouterDetails"]["serialNumber"] not in dump
     assert "203.0.113" not in dump
     assert "2001:db8" not in dump
-    assert "192.168.1.1" not in dump  # the router and its clients, 192.168.1.101 and up
+    assert "192.168.1.1" not in dump  # client IPs, 192.168.1.101 and up
     assert "device-" not in dump
     assert "02:00:00" not in dump
 
@@ -152,4 +153,6 @@ async def test_debug_log_carries_no_secrets(
     await tick(hass, seconds=61)
     assert "logging in again" in caplog.text
     assert router.password not in caplog.text
+    # The client holds the password only inside its Authorization header.
+    assert base64.b64encode(f"{USER}:{router.password}".encode()).decode() not in caplog.text
     assert "guest-passphrase" not in caplog.text
