@@ -1,0 +1,29 @@
+# GitHub Pages: the legacy build from /docs on main (Jekyll).
+# Hand-written .html pages have no front matter, so Jekyll copies them unchanged.
+# Markdown pages (API.md -> API.html) render through _layouts/default.html, which carries
+# the same header, footer and stylesheet as the hand-written pages.
+# Preview locally: scripts/build-site.sh OUT_DIR
+
+title: Verizon Fios Router for Home Assistant
+url: https://kombuchelada.github.io
+baseurl: /ha-verizon-fios-router
+
+# Pages applies its default theme (Primer) when none is set, which publishes an unused
+# assets/css/style.css. Every page uses style.css or _layouts/default.html instead.
+theme: null
+
+# These link to code and tests outside /docs (../custom_components/..., ../tests/...), which
+# would 404 on Pages; GitHub renders them properly in the repo, and the site links there.
+exclude:
+  - adr/
+  - HOW_IT_WAS_BUILT.md
+  - RELEASING.md
+
+defaults:
+  - scope:
+      path: API.md
+    values:
+      title: Verizon Fios router JSON API notes (CHR30A)
+      description: >-
+        The local /CRSP JSON API served by the Verizon Fios CHR30A router's admin page, as the
+        Home Assistant integration uses it: login flow, reads, TR-181 counters and writes.

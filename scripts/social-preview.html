@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Source of docs/images/social-preview.png (1280x640): render it with
+     scripts/render-social-preview.sh. Everything reads in greyscale: dark text on white,
+     and the tags are outlined boxes, not coloured fills. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Social preview</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    background: #ffffff;
+    color: #111317;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 72px 88px 60px;
+    border-bottom: 24px solid #111317;
+  }
+  .top { display: flex; align-items: center; gap: 56px; }
+  .top img { width: 232px; height: 232px; flex: none; }
+  .kicker { margin: 0 0 12px; font-size: 34px; font-weight: 600; color: #3d424d; letter-spacing: 0.01em; }
+  h1 { margin: 0; font-size: 76px; line-height: 1.04; font-weight: 800; letter-spacing: -0.02em; }
+  .tags { display: flex; flex-wrap: wrap; gap: 18px; margin: 0; padding: 0; list-style: none; }
+  .tags li {
+    border: 4px solid #111317;
+    border-radius: 14px;
+    padding: 10px 22px;
+    font-size: 34px;
+    font-weight: 700;
+  }
+  .url { margin: 18px 0 0; font-size: 28px; color: #3d424d; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <img src="../custom_components/fios_router/brand/icon@2x.png" alt="">
+    <div>
+      <p class="kicker">Home Assistant integration · HACS</p>
+      <h1>Verizon Fios Router for Home Assistant</h1>
+    </div>
+  </div>
+  <div>
+    <ul class="tags">
+      <li>CHR30A</li>
+      <li>Local polling</li>
+      <li>No cloud</li>
+      <li>No Verizon account</li>
+    </ul>
+    <p class="url">kombuchelada.github.io/ha-verizon-fios-router</p>
+  </div>
+</body>
+</html>
