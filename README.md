@@ -128,7 +128,9 @@ python3.14 -m venv .venv
 
 The tests run Home Assistant with the integration against an HTTPS fake router (`tests/fake_router.py`) that enforces the real login, cookie and XSRF rules and serves sanitized sample responses from a CHR30A (`tests/fixtures/`). They never contact a real router. CI runs them on the pinned Home Assistant release and on the oldest supported one, plus hassfest and HACS validation.
 
-The screenshots in `docs/images/` come from `scripts/screenshots.py`, which boots a throwaway Home Assistant on 127.0.0.1 against the same fake router and shoots the device page and a history graph in light and dark: `.venv/bin/pip install -r requirements_screenshots.txt`, then `.venv/bin/python scripts/screenshots.py` (`--help` for the output directory, port and viewport).
+The Home Assistant screenshots in `docs/images/` (`device-*.png`, `history-*.png`) come from `scripts/screenshots.py`, which boots a throwaway Home Assistant on 127.0.0.1 against the same fake router and shoots the device page and a history graph in light and dark: `.venv/bin/pip install -r requirements_screenshots.txt`, then `.venv/bin/python scripts/screenshots.py` (`--help` for the output directory, port and viewport).
+
+The [site](https://kombuchelada.github.io/ha-verizon-fios-router/) is `docs/`, built by GitHub Pages. `scripts/build-site.sh OUT_DIR` builds it as Pages does (Docker), `scripts/check_site.py OUT_DIR --vnu PATH` validates the build (HTML and CSS with the Nu validator, JSON-LD, links; `--readme README.md` link-checks Markdown too), and `.venv/bin/python scripts/shoot_site.py OUT_DIR SHOTS_DIR` screenshots every page in light and dark at desktop and phone width. `scripts/render-social-preview.sh` renders `docs/images/social-preview.png` from `scripts/social-preview.html` with headless Chromium; `docs/images/icon.png` (the favicon) is a copy of `custom_components/fios_router/brand/icon.png`.
 
 ## License
 

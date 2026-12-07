@@ -59,7 +59,7 @@
             "name": "Which Verizon Fios routers does it work with?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It is tested on the Verizon Wi-Fi Access Point CHR30A, used as the main router, on firmware 4.1.7.8822. To check another router, open https://<router-ip>/CRSP/open/getLoginToken in a browser: a 405 Method Not Allowed means it speaks the API this integration needs, and a 404 means it doesn't. Other models that pass that check may work, but the port entities assume the CHR30A's ports (WAN, 10G LAN, 2.5G LAN1, 2.5G LAN2). The Fios Router G3100, G1100 and older are untested."
+              "text": "It is tested on the Verizon Wi-Fi Access Point CHR30A, used as the main router, on firmware 4.1.7.8822. To check another router, open https://<router-ip>/CRSP/open/getLoginToken in a browser: a 405 Method Not Allowed means it speaks the API this integration needs, and a 404 means it doesn't. Other models that pass that check may work, but the port entities assume the CHR30A's ports (WAN, 10G LAN, 2.5G LAN1, 2.5G LAN2). Whether the Fios Router G3100, G1100 and older work is unknown."
             }
           },
           {
@@ -281,7 +281,7 @@
             <strong>405 Method Not Allowed</strong> means it speaks the API this integration needs,
             and a <strong>404</strong> means it doesn't. Other models that pass that check may work,
             but the port entities assume the CHR30A's ports (WAN, 10G LAN, 2.5G LAN1, 2.5G LAN2).
-            The Fios Router G3100, G1100 and older are untested.</p>
+            Whether the Fios Router G3100, G1100 and older work is unknown.</p>
 
           <h3>Does it support the Verizon CR1000A or CR1000B?</h3>
           <p>No. The CR1000A and CR1000B use a different, <code>.cgi</code>-based admin API. For the

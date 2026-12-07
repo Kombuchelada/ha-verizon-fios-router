@@ -1,7 +1,9 @@
 """Screenshot every page of a built site (scripts/build-site.sh OUT_DIR) in light and dark,
 at desktop and phone width, full page, and report any page wider than its viewport.
 
-    uv run --with playwright python scripts/shoot_site.py SITE_DIR SHOTS_DIR [--chromium PATH]
+    .venv/bin/python scripts/shoot_site.py SITE_DIR SHOTS_DIR [--chromium PATH]
+
+Playwright comes from requirements_screenshots.txt (README › Development).
 
 Serves SITE_DIR on 127.0.0.1 for the run. --chromium (default /usr/bin/chromium if it
 exists) skips Playwright's own browser download. Exits 1 if a page scrolls sideways.
@@ -19,8 +21,11 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # check_site, also under python -I
+
+from check_site import site_pages
+
 WIDTHS = {"desktop": (1280, 800), "phone": (360, 740)}
-SKIP_PAGES = {"google7c70f79086bb94b9.html"}
 
 
 def main() -> int:
@@ -42,26 +47,30 @@ def main() -> int:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}/"
 
-    pages = sorted(p.relative_to(site) for p in site.rglob("*.html") if p.name not in SKIP_PAGES)
     wide = []
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=args.chromium)
-        for rel in pages:
-            path = str(rel).removesuffix("index.html")
-            slug = str(rel.with_suffix("")).replace("/", "_")
-            for scheme in ("light", "dark"):
-                for name, (w, h) in WIDTHS.items():
-                    page = browser.new_page(viewport={"width": w, "height": h}, color_scheme=scheme)
-                    page.goto(base + path, wait_until="networkidle")
-                    scroll = page.evaluate("document.documentElement.scrollWidth")
-                    if scroll > w:
-                        wide.append(f"{rel} {scheme} {name}: {scroll}px wide in a {w}px viewport")
-                    shot = out / f"{slug}-{scheme}-{name}.png"
-                    page.screenshot(path=shot, full_page=True)
-                    print(shot)
-                    page.close()
-        browser.close()
-    server.shutdown()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=args.chromium)
+            try:
+                for rel in (p.relative_to(site) for p in site_pages(site)):
+                    path = str(rel).removesuffix("index.html")
+                    slug = str(rel.with_suffix("")).replace("/", "_")
+                    for scheme in ("light", "dark"):
+                        for name, (w, h) in WIDTHS.items():
+                            page = browser.new_page(viewport={"width": w, "height": h}, color_scheme=scheme)
+                            page.goto(base + path, wait_until="networkidle")
+                            scroll = page.evaluate("document.documentElement.scrollWidth")
+                            if scroll > w:
+                                wide.append(f"{rel} {scheme} {name}: {scroll}px wide in a {w}px viewport")
+                            shot = out / f"{slug}-{scheme}-{name}.png"
+                            page.screenshot(path=shot, full_page=True)
+                            print(shot)
+                            page.close()
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
 
     for line in wide:
         print(f"FAIL {line}", file=sys.stderr)

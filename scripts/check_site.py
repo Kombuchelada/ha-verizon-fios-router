@@ -61,6 +61,24 @@ class Page(HTMLParser):
             self.json_ld.append(data)
 
 
+def site_pages(root: Path) -> list[Path]:
+    """The built site's HTML pages, sorted, without the Search Console token."""
+    return sorted(p for p in root.rglob("*.html") if p.name not in SKIP_PAGES)
+
+
+def parse(path: Path, parsed: dict[Path, Page]) -> Page:
+    """The parsed page at path, parsed once and kept in parsed."""
+    if path not in parsed:
+        parsed[path] = Page()
+        parsed[path].feed(path.read_text(encoding="utf-8"))
+    return parsed[path]
+
+
+def markdown_text(md: Path) -> str:
+    """A Markdown file's text without its fenced code blocks."""
+    return re.sub(r"^```.*?^```", "", md.read_text(encoding="utf-8"), flags=re.M | re.S)
+
+
 def target_file(root: Path, url: str) -> Path:
     """Built file a site URL path points at."""
     rel = unquote(urlsplit(url).path)[len(urlsplit(SITE).path) :]
@@ -70,9 +88,8 @@ def target_file(root: Path, url: str) -> Path:
 
 def github_anchors(md: Path) -> set[str]:
     """Heading anchors GitHub generates for a Markdown file (first occurrence of each)."""
-    text = re.sub(r"^```.*?^```", "", md.read_text(encoding="utf-8"), flags=re.M | re.S)
     anchors = set()
-    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*$", text, flags=re.M):
+    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*$", markdown_text(md), flags=re.M):
         heading = re.sub(r"\[([^]]*)\]\([^)]*\)", r"\1", heading)
         anchors.add(re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-"))
     return anchors
@@ -80,7 +97,7 @@ def github_anchors(md: Path) -> set[str]:
 
 def check_markdown(md: Path, root: Path, parsed: dict[Path, "Page"]) -> tuple[int, list[str]]:
     """Check a Markdown file's links: repo paths, heading anchors, and links into the site."""
-    text = re.sub(r"^```.*?^```", "", md.read_text(encoding="utf-8"), flags=re.M | re.S)
+    text = markdown_text(md)
     links = re.findall(r"\]\(([^)\s]+)\)", text)
     links += re.findall(r'(?:href|src|srcset)="([^"]+)"', text)
     failures: list[str] = []
@@ -92,11 +109,7 @@ def check_markdown(md: Path, root: Path, parsed: dict[Path, "Page"]) -> tuple[in
             file = target_file(root, link)
             if not file.is_file():
                 failures.append(f"{md.name}: {link} -> missing {file.relative_to(root)}")
-            elif frag:
-                if file not in parsed:
-                    parsed[file] = Page()
-                    parsed[file].feed(file.read_text(encoding="utf-8"))
-                if frag not in parsed[file].ids:
+            elif frag and frag not in parse(file, parsed).ids:
                     failures.append(f"{md.name}: {link} -> no id {frag!r}")
             continue
         if urlsplit(link).scheme:
@@ -119,44 +132,37 @@ def main() -> int:
     root: Path = args.site.resolve()
     failures: list[str] = []
 
-    pages = sorted(p for p in root.rglob("*.html") if p.name not in SKIP_PAGES)
+    pages = site_pages(root)
     parsed: dict[Path, Page] = {}
-    for page in pages:
-        p = Page()
-        p.feed(page.read_text(encoding="utf-8"))
-        parsed[page] = p
+    for path in pages:
+        parse(path, parsed)
 
     # JSON-LD
-    for page, p in parsed.items():
-        for i, block in enumerate(p.json_ld):
+    for path, page in parsed.items():
+        for i, block in enumerate(page.json_ld):
             try:
                 data = json.loads(block)
             except json.JSONDecodeError as err:
-                failures.append(f"{page.relative_to(root)}: JSON-LD block {i + 1}: {err}")
+                failures.append(f"{path.relative_to(root)}: JSON-LD block {i + 1}: {err}")
             else:
-                print(f"JSON-LD ok: {page.relative_to(root)} block {i + 1} ({data.get('@type')})")
+                print(f"JSON-LD ok: {path.relative_to(root)} block {i + 1} ({data.get('@type')})")
 
     # Internal links
     checked = 0
-    for page, p in parsed.items():
-        page_url = SITE + str(page.relative_to(root)).removesuffix("index.html")
-        for link in p.links:
+    for path, page in list(parsed.items()):
+        page_url = SITE + str(path.relative_to(root)).removesuffix("index.html")
+        for link in page.links:
             url = urljoin(page_url, link)
             if not url.startswith(SITE):
                 continue
             checked += 1
             file = target_file(root, url)
             if not file.is_file():
-                failures.append(f"{page.relative_to(root)}: {link} -> missing {file.relative_to(root)}")
+                failures.append(f"{path.relative_to(root)}: {link} -> missing {file.relative_to(root)}")
                 continue
             frag = urlsplit(url).fragment
-            if frag and file.suffix == ".html":
-                if file not in parsed:
-                    target = Page()
-                    target.feed(file.read_text(encoding="utf-8"))
-                    parsed[file] = target
-                if frag not in parsed[file].ids:
-                    failures.append(f"{page.relative_to(root)}: {link} -> no id {frag!r}")
+            if frag and file.suffix == ".html" and frag not in parse(file, parsed).ids:
+                failures.append(f"{path.relative_to(root)}: {link} -> no id {frag!r}")
     print(f"Internal links checked: {checked}")
 
     for md in args.readme:

@@ -11,9 +11,13 @@ device page and the WAN download history in light and dark:
 
 Everything it starts (Home Assistant, the fake router, the browser) is stopped
 on exit, including on failure or Ctrl-C, and the config dir is deleted. It
-never contacts a real router: the only host it configures is the fake one, the
-discovery integrations (ssdp, zeroconf, dhcp, ...) are never loaded, and the
-browser can reach 127.0.0.1 only. A run takes about two minutes.
+never contacts a real router: the only host it configures is the fake one, and
+the browser can reach 127.0.0.1 only. Nothing it sets up loads a discovery
+integration (ssdp, zeroconf, dhcp, ...): the configuration names its
+integrations one by one, with no default_config, and neither it nor the
+integration's manifest names a FORBIDDEN one, which is checked before Home
+Assistant starts. Once Home Assistant is up, a tripwire refuses to go on if one
+loaded anyway. A run takes about two minutes.
 
 Setup (once, in the dev venv from README › Development):
 
@@ -62,7 +66,8 @@ HISTORY_KEY = "wan_download_rate"  # unique_id suffix of the entity whose histor
 # the history graph's line, and (last pair) the values on the device page.
 WAN_PROFILE = [(380, 31), (455, 42), (290, 25), (120, 12), (95, 9), (310, 28), (520, 47), (412, 38)]
 # Integrations that look at the LAN (and so could reach a real router) or the
-# internet. None of them may be loaded.
+# internet. None of them may be loaded: preflight() checks nothing asks for them,
+# and run() checks none loaded.
 FORBIDDEN = {"bluetooth", "cloud", "dhcp", "ssdp", "upnp", "usb", "zeroconf"}
 STARTUP_TIMEOUT = 180
 
@@ -226,7 +231,8 @@ class HomeAssistant:
         async with session.post(flow_url, headers=self._auth(), json={"handler": DOMAIN}) as r:
             r.raise_for_status()
             flow = await r.json()
-        assert flow["type"] == "form" and flow["step_id"] == "user", flow
+        if flow["type"] != "form" or flow["step_id"] != "user":
+            raise RuntimeError(f"config flow did not start at the user step: {flow}")
         async with session.post(
             f"{flow_url}/{flow['flow_id']}", headers=self._auth(),
             json={"host": host, "username": USER, "password": PASSWORD},
@@ -292,7 +298,6 @@ class HomeAssistant:
                 raise RuntimeError(f"{entity_id} is {state!r} after a poll, expected {expect!r}")
             await asyncio.sleep(0.2)
 
-
     async def ignore_core_issues(self, session: aiohttp.ClientSession) -> None:
         """Ignore Home Assistant's own repairs (such as "Core installs are
         deprecated"), as a user would, so no badge shows on Settings. Repairs
@@ -302,6 +307,16 @@ class HomeAssistant:
         if core:
             await self.ws(session, *({"type": "repairs/ignore_issue", "domain": i["domain"],
                                       "issue_id": i["issue_id"], "ignore": True} for i in core))
+
+
+def preflight() -> None:
+    """Refuse to start if the configuration or the integration's manifest asks for a
+    discovery integration (or default_config, which loads them all)."""
+    asked = {line.split(":")[0] for line in CONFIGURATION.splitlines() if line[:1].isalpha()}
+    manifest = json.loads((ROOT / "custom_components" / DOMAIN / "manifest.json").read_text())
+    asked |= set(manifest.get("dependencies", [])) | set(manifest.get("after_dependencies", []))
+    if bad := asked & (FORBIDDEN | {"default_config"}):
+        raise RuntimeError(f"refusing to start: {sorted(bad)} would load a discovery integration")
 
 
 def entity(entities: dict[str, str], key: str) -> str:
@@ -364,6 +379,7 @@ async def shoot(args: argparse.Namespace, base: str, tokens: dict, pages: dict[s
 
 
 async def run(args: argparse.Namespace) -> None:
+    preflight()
     port = args.port or free_port()
     workdir = pathlib.Path(tempfile.mkdtemp(prefix="fios-screenshots-"))
     fake = FakeRouter()
@@ -378,7 +394,7 @@ async def run(args: argparse.Namespace) -> None:
             tokens = await hass.onboard(session)
             loaded = await hass.components(session)
             if loaded & FORBIDDEN:
-                raise RuntimeError(f"refusing to continue: {sorted(loaded & FORBIDDEN)} loaded")
+                raise RuntimeError(f"refusing to continue: {sorted(loaded & FORBIDDEN)} loaded anyway")
             entry_id = await hass.add_integration(session, fake.base_url)
             device_id, entities = await hass.wait_loaded(session, entry_id)
             rate = entity(entities, HISTORY_KEY)
