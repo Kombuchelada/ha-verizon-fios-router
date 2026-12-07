@@ -28,6 +28,14 @@ from cryptography.x509.oid import NameOID
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 USER = "admin"
 PASSWORD = "correct-horse"
+# Everything the router answers without changing anything. Any other request is a write.
+READ_PATHS = (
+    "/CRSP/get",
+    "/CRSP/tr181/getParameterValues",
+    "/CRSP/open/",
+    "/CRSP/logout",
+    "/CreateXSRFToken",
+)
 
 
 def load_fixture(name: str) -> Any:
@@ -118,6 +126,9 @@ class FakeRouter:
 
     def bodies(self, path: str) -> list[Any]:
         return [b for _, p, b in self.calls if p == path]
+
+    def writes_seen(self) -> list[tuple[str, Any]]:
+        return [(p, b) for _, p, b in self.calls if not p.startswith(READ_PATHS)]
 
     # --- server ---------------------------------------------------------------
 

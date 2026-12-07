@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import (
+    CONF_HOST,
+    CONF_PASSWORD,
+    CONF_USERNAME,
+    EVENT_HOMEASSISTANT_STOP,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
@@ -138,6 +145,15 @@ async def test_unload_logs_out(
     hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
 ) -> None:
     assert await hass.config_entries.async_unload(loaded.entry_id)
+    assert router.count("/CRSP/logout") == 1
+    assert router.sessions == {}
+
+
+async def test_shutdown_logs_out(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
     assert router.count("/CRSP/logout") == 1
     assert router.sessions == {}
 
