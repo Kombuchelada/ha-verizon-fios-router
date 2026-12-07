@@ -8,6 +8,10 @@ title: Verizon Fios Router for Home Assistant
 url: https://kombuchelada.github.io
 baseurl: /ha-verizon-fios-router
 
+# Pages applies its default theme (Primer) when none is set, which publishes an unused
+# assets/css/style.css. Every page uses style.css or _layouts/default.html instead.
+theme: null
+
 # These link to code and tests outside /docs (../custom_components/..., ../tests/...), which
 # would 404 on Pages; GitHub renders them properly in the repo, and the site links there.
 exclude:
