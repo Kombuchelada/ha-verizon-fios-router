@@ -119,6 +119,8 @@ python3.14 -m venv .venv
 
 The tests run Home Assistant with the integration against an HTTPS fake router (`tests/fake_router.py`) that enforces the real login, cookie and XSRF rules and serves sanitized sample responses from a CHR30A (`tests/fixtures/`). They never contact a real router. CI runs them on the pinned Home Assistant release and on the oldest supported one, plus hassfest and HACS validation.
 
+The screenshots in `docs/images/` come from `scripts/screenshots.py`, which boots a throwaway Home Assistant on 127.0.0.1 against the same fake router and shoots the device page and a history graph in light and dark: `.venv/bin/pip install -r requirements_screenshots.txt`, then `.venv/bin/python scripts/screenshots.py` (`--help` for the output directory, port and viewport).
+
 ## License
 
 [MIT](LICENSE). This is an independent project, not affiliated with or endorsed by Verizon. "Verizon" and "Fios" are trademarks of their owner, used here only to describe compatibility.
