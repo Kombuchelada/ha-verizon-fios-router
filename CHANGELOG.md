@@ -18,6 +18,7 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 ### Added
 
 - Releases are checked, tested and published by a GitHub Actions workflow when a version tag is pushed, with `fios_router.zip` attached for manual installs.
+- `hacs.json` names the US as the integration's country, since Fios is sold only there. HACS needs this to list the integration in its default catalog.
 
 ## [0.1.0] - 2026-10-22
 
