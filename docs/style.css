@@ -245,6 +245,43 @@ pre code {
   font-size: 0.85rem;
 }
 
+.shot {
+  margin: 2rem 0 0;
+  max-width: 48rem;
+}
+
+.shot img {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.shot figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.post-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  background: var(--bg-soft);
+}
+
+.post-card h3 {
+  margin-top: 0;
+}
+
+.post-card p {
+  margin: 0.4rem 0 0;
+}
+
+.post-card .byline {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 .lead {
   font-size: 1.18rem;
   color: var(--muted);
@@ -356,6 +393,73 @@ pre code {
   margin-top: 0.5em;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* Diagrams: inline SVG drawn in the page's ink, so they follow light and dark. Paths are told
+   apart by line style (solid, dashed, heavy) and fill, never by hue. */
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  color: var(--text);
+}
+
+.diagram text {
+  fill: currentColor;
+  font-family: var(--font);
+  font-size: 22px;
+  text-anchor: middle;
+}
+
+.diagram .strong {
+  font-weight: 700;
+}
+
+.diagram .mono {
+  font-family: var(--mono);
+  font-size: 20px;
+}
+
+.diagram .small {
+  font-size: 19px;
+}
+
+.diagram .label {
+  text-anchor: start;
+  font-size: 19px;
+}
+
+.diagram .inverse {
+  fill: var(--bg);
+}
+
+.diagram .ink {
+  fill: currentColor;
+}
+
+.diagram .box {
+  fill: var(--bg-soft);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.diagram .box.filled {
+  fill: currentColor;
+}
+
+.diagram .flow {
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.diagram .heavy {
+  stroke-width: 5;
+}
+
+.diagram .dashed {
+  stroke-dasharray: 9 7;
 }
 
 .prose .byline {

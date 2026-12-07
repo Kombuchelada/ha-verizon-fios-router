@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My router's reboot button is one digit from a factory reset · Fios Router for Home Assistant</title>
+    <meta name="description" content="On the Verizon Fios CHR30A, reboot and factory reset share one API endpoint: action 0 reboots, 1 and 2 reset. How the Home Assistant integration makes the reset unreachable, and the test that keeps it that way.">
+    <link rel="canonical" href="https://kombuchelada.github.io/ha-verizon-fios-router/posts/reboot-is-also-factory-reset/">
+    <meta name="author" content="Kombuchelada">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="../../images/icon.png">
+    <link rel="apple-touch-icon" href="../../images/icon.png">
+    <link rel="stylesheet" href="../../style.css">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Verizon Fios Router for Home Assistant">
+    <meta property="og:title" content="My router's reboot button is one digit from a factory reset">
+    <meta property="og:description" content="On the Verizon Fios CHR30A, reboot and factory reset share one endpoint. How the Home Assistant integration makes the reset unreachable, and the test that keeps it that way.">
+    <meta property="og:url" content="https://kombuchelada.github.io/ha-verizon-fios-router/posts/reboot-is-also-factory-reset/">
+    <meta property="og:image" content="https://kombuchelada.github.io/ha-verizon-fios-router/images/social-preview.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="Router icon and the title Verizon Fios Router for Home Assistant, tagged CHR30A, Local polling, No cloud and No Verizon account">
+    <meta property="article:published_time" content="2026-12-07">
+    <meta property="article:author" content="https://github.com/Kombuchelada">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="My router's reboot button is one digit from a factory reset">
+    <meta name="twitter:description" content="On the Verizon Fios CHR30A, reboot and factory reset share one endpoint. How the Home Assistant integration makes the reset unreachable, and the test that keeps it that way.">
+    <meta name="twitter:image" content="https://kombuchelada.github.io/ha-verizon-fios-router/images/social-preview.png">
+    <meta name="twitter:image:alt" content="Router icon and the title Verizon Fios Router for Home Assistant, tagged CHR30A, Local polling, No cloud and No Verizon account">
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "My router's reboot button is one digit from a factory reset",
+        "description": "On the Verizon Fios CHR30A, reboot and factory reset share one API endpoint: action 0 reboots, 1 and 2 reset. How the Home Assistant integration makes the reset unreachable, and the test that keeps it that way.",
+        "datePublished": "2026-12-07",
+        "dateModified": "2026-12-07",
+        "author": {
+          "@type": "Person",
+          "name": "Kombuchelada",
+          "url": "https://github.com/Kombuchelada"
+        },
+        "url": "https://kombuchelada.github.io/ha-verizon-fios-router/posts/reboot-is-also-factory-reset/",
+        "mainEntityOfPage": "https://kombuchelada.github.io/ha-verizon-fios-router/posts/reboot-is-also-factory-reset/",
+        "image": "https://kombuchelada.github.io/ha-verizon-fios-router/images/social-preview.png",
+        "inLanguage": "en",
+        "keywords": "Verizon Fios, CHR30A, Home Assistant, factory reset, router integration, testing",
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "Verizon Fios Router for Home Assistant",
+          "url": "https://kombuchelada.github.io/ha-verizon-fios-router/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <!-- Shared header: the same as index.html, with ./, images/ and API.html prefixed ../../ -->
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="../../">
+          <img src="../../images/icon.png" width="40" height="40" alt="">
+          <span>Fios Router for Home Assistant</span>
+        </a>
+        <nav aria-label="Site">
+          <ul>
+            <li><a href="../../#features">Features</a></li>
+            <li><a href="../../#install">Install</a></li>
+            <li><a href="../../#faq">FAQ</a></li>
+            <li><a href="../../API.html">API notes</a></li>
+            <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router">GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <article class="wrap prose">
+        <h1>My router's reboot button is one digit from a factory reset</h1>
+        <p class="byline">
+          By <a href="https://github.com/Kombuchelada">Kombuchelada</a> ·
+          <time datetime="2026-12-07">December 7, 2026</time>
+        </p>
+
+        <p class="lead">
+          My Home Assistant integration for the Verizon Fios CHR30A router has a Reboot button.
+          Behind it is one request: <code>POST /CRSP/updateRouterDetails</code> with the body
+          <code>{"action": 0}</code>. Change that 0 to a 1 and the same endpoint restores the
+          router to factory defaults. This is about the one line of code that makes sure Home
+          Assistant can only ever send the 0, and the test that proves the line does its job.
+        </p>
+
+        <ul>
+          <li><strong>The endpoint:</strong> <code>updateRouterDetails</code> takes an
+            <code>action</code>. 0 reboots, 1 restores factory defaults, and 2 restores them but
+            keeps the admin password.</li>
+          <li><strong>The risk:</strong> a reset wipes the Wi-Fi networks, passwords and settings
+            of the router that runs the house, and nothing in Home Assistant can undo it.</li>
+          <li><strong>The guard:</strong> the client's one request function refuses any other body
+            on that path, before it logs in or sends anything.</li>
+          <li><strong>The proof:</strong> a test sends <code>{"action": 1}</code> and expects a
+            refusal. With the guard removed, it fails.</li>
+        </ul>
+
+        <h2 id="endpoint">One endpoint, three outcomes</h2>
+        <p>
+          Verizon publishes no API, SNMP or SSH for these routers. The integration speaks the
+          undocumented <code>/CRSP</code> JSON API that the router's own admin page uses, and I keep
+          what's known about it in the <a href="../../API.html">API notes</a>. That API has no
+          separate reboot call. It has <code>updateRouterDetails</code>, and the
+          <code>action</code> field decides what happens:
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Body</th><th scope="col">What the router does</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>{"action": 0}</code></td><td>Reboots</td></tr>
+              <tr><td><code>{"action": 1}</code></td><td>Restores factory defaults</td></tr>
+              <tr><td><code>{"action": 2}</code></td><td>Restores factory defaults, keeping the admin password</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          A reset wipes the Wi-Fi networks, the passwords and the settings, and nobody can undo
+          it from Home Assistant. The same API
+          also uploads firmware, restores backups, and changes Wi-Fi passwords, port forwarding,
+          DNS and DHCP. Any of those, sent by mistake from an automation, can take a household
+          offline.
+        </p>
+
+        <h2 id="four-writes">Four writes, decided up front</h2>
+        <p>
+          I build this integration by directing AI coding agents
+          (<a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/docs/HOW_IT_WAS_BUILT.md">how it's built</a>).
+          Agents write the code, the tests and the docs. What the integration may do to my router
+          is my call, and I kept it small: exactly four writes, each the same request the admin
+          page sends. Guest Wi-Fi on or off, UPnP on or off, one device's internet block, and
+          reboot. Polling only reads.
+        </p>
+        <p>
+          The <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/docs/adr/0004-factory-reset-unreachable.md">design record</a>
+          for this weighs two other options. Leaving reboot out would have removed the endpoint
+          from the client, at the cost of a feature. A general "update a router setting" method
+          would have put every setting in the API one argument away. Keeping the reboot meant
+          fencing off the reset on the same path.
+        </p>
+
+        <h2 id="guard">One line, in the path every request takes</h2>
+        <p>
+          Every authenticated read and write goes through one method, <code>FiosClient.call()</code> in
+          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/custom_components/fios_router/api.py"><code>api.py</code></a>.
+          Its first line is the guard:
+        </p>
+        <pre><code>REBOOT_PATH = "/CRSP/updateRouterDetails"
+
+async def call(self, path: str, body: Any = None) -&gt; Any:
+    if path == REBOOT_PATH and body != {"action": 0}:
+        raise ValueError(f"refusing {path} with {body}: only action 0 is a reboot")
+    async with self._lock:
+        ...  # log in if needed, then send
+
+async def reboot(self) -&gt; None:
+    await self.call(REBOOT_PATH, {"action": 0})</code></pre>
+        <p>
+          Where it sits matters. It runs before the lock, before the login and before any
+          request, so a refused call never reaches the router, not even to sign in. And it lives in
+          <code>call()</code>, not in <code>reboot()</code>. <code>reboot()</code> already sends
+          the right body. The danger is the next piece of code that sends something else to that
+          path: a typo, a new helper, a refactor. That code has to go through
+          <code>call()</code> too.
+        </p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 640 520" role="img" aria-labelledby="diagram-title">
+            <title id="diagram-title">The reboot body passes the guard in call() and reaches the router. Any other body on the same path stops at the guard with a ValueError, before any login or request.</title>
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" class="ink"/>
+              </marker>
+            </defs>
+            <rect class="box" x="20" y="20" width="280" height="120" rx="10"/>
+            <text class="strong" x="160" y="58">Reboot button</text>
+            <text class="mono" x="160" y="90">client.reboot()</text>
+            <text class="mono" x="160" y="120">{"action": 0}</text>
+
+            <rect class="box dashed" x="340" y="20" width="280" height="120" rx="10"/>
+            <text class="strong" x="480" y="58">Any other body</text>
+            <text class="mono" x="480" y="90">{"action": 1}</text>
+            <text class="mono" x="480" y="120">{"action": 2} …</text>
+
+            <line class="flow" x1="160" y1="140" x2="160" y2="196" marker-end="url(#arrow)"/>
+            <line class="flow dashed" x1="480" y1="140" x2="480" y2="196" marker-end="url(#arrow)"/>
+
+            <rect class="box" x="20" y="200" width="600" height="120" rx="10"/>
+            <text class="strong" x="320" y="238">FiosClient.call(): the guard</text>
+            <text class="mono" x="320" y="270">path == REBOOT_PATH and</text>
+            <text class="mono" x="320" y="300">body != {"action": 0} ?</text>
+
+            <line class="flow" x1="160" y1="320" x2="160" y2="396" marker-end="url(#arrow)"/>
+            <text class="label" x="176" y="366">no: send</text>
+            <line class="flow dashed" x1="480" y1="320" x2="480" y2="384"/>
+            <line class="flow heavy" x1="450" y1="388" x2="510" y2="388"/>
+            <text class="label" x="492" y="366">yes: raise</text>
+
+            <rect class="box heavy" x="20" y="400" width="280" height="100" rx="10"/>
+            <text class="strong" x="160" y="442">Router reboots</text>
+            <text class="small" x="160" y="474">the only body that passes</text>
+
+            <rect class="box filled" x="340" y="400" width="280" height="100" rx="10"/>
+            <text class="strong inverse" x="480" y="442">ValueError</text>
+            <text class="small inverse" x="480" y="474">no login, nothing sent</text>
+          </svg>
+          <figcaption>
+            Solid lines are the reboot, dashed lines any other body. The guard ends the dashed path
+            with a bar, before the router is involved.
+          </figcaption>
+        </figure>
+
+        <p>
+          On the Home Assistant side, the Reboot button is the only thing that reaches this path,
+          and it calls <code>client.reboot()</code> with no arguments. The integration registers
+          no service, and no entity takes a body from the user. The button treats a dropped
+          connection as success, because the router may go down before it answers, and turns any
+          other refusal into an error you can see.
+        </p>
+
+        <h2 id="fake-router">The fake router agrees</h2>
+        <p>
+          The tests never touch a real router. They run Home Assistant with the integration
+          against an HTTPS fake router that enforces the real login, cookie and XSRF rules and
+          serves sanitized responses from my CHR30A. Its handler for
+          <code>updateRouterDetails</code> checks the body before it counts a reboot:
+        </p>
+        <pre><code>def _update_router(self, body: Any, _path: str) -&gt; Any:
+    # action 1 and 2 are factory resets. Anything but a plain reboot is a bug.
+    assert body == {"action": 0}, f"updateRouterDetails sent {body}"
+    self.reboots += 1
+    return {"status": 0}</code></pre>
+        <p>
+          If anything got past the guard with another body, the fake router would fail the
+          request instead of counting it.
+        </p>
+
+        <h2 id="test">The test that pins it</h2>
+        <p>
+          In <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/test_controls.py"><code>tests/test_controls.py</code></a>:
+        </p>
+        <pre><code>async def test_client_refuses_any_other_router_details_body(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -&gt; None:
+    with pytest.raises(ValueError):
+        await loaded.runtime_data.client.call("/CRSP/updateRouterDetails", {"action": 1})
+    assert _writes(router) == []</code></pre>
+        <p>
+          Two more sit next to it. <code>test_reboot_sends_only_a_reboot</code> presses the button
+          and checks that the fake router saw one write, <code>{"action": 0}</code> on that path.
+          <code>test_polling_never_writes</code> runs three polls and checks there were no writes
+          at all.
+        </p>
+        <p>
+          A test for a guard is only worth something if it fails without the guard. So while
+          drafting this post, the agent turned the condition off (<code>if False and …</code>), ran
+          the control tests, and put it back. One test failed, this one:
+        </p>
+        <pre><code>FAILED tests/test_controls.py::test_client_refuses_any_other_router_details_body
+  custom_components.fios_router.api.FiosApiError: /CRSP/updateRouterDetails -&gt; 500: 500 Internal Server Error
+1 failed, 8 passed</code></pre>
+        <p>
+          Read the error. Without the guard, the <code>{"action": 1}</code> request went out and
+          reached the router. The fake router's assertion was the only thing that stopped it, and
+          a real router has no such assertion. With the guard back, all nine control tests pass.
+        </p>
+        <p>
+          Breaking a guard on purpose and watching its test go red is a standing rule for the
+          agents on this project, and it's how the "Pinned by" lines in the design records were
+          checked.
+        </p>
+
+        <h2 id="who-did-what">Who did what</h2>
+        <p>
+          I own the router: only I run anything against it, and agents never contact it. I set
+          the limits, four writes and no reset, and I merge. Agents
+          (<a href="https://claude.com/claude-code">Claude Code</a>) write the client, the fake
+          router, the tests and the design records, and an agent drafted this post from them. Each
+          piece of work starts as a GitHub issue with acceptance criteria and testing decisions;
+          agents implement it in their own git worktrees, and fresh agents that didn't write it
+          review it before the pull request leaves draft.
+        </p>
+        <p>
+          The design record is there so that a later agent, or a later me, doesn't tidy the guard
+          away. It says what was decided, what else was considered, and which test breaks if you
+          undo it.
+        </p>
+
+        <h2 id="limits">What the guard doesn't do</h2>
+        <p>
+          It protects the router from this integration's own code. It doesn't stop anyone who has
+          the admin password and a browser. It doesn't make the other three writes safe on its
+          own: each of those has its own test that checks the exact request body. And Verizon
+          pushes firmware without asking. If an update ever gave <code>action</code> a new value,
+          the guard would still let only 0 through.
+        </p>
+
+        <h2 id="takeaway">If you write one of these</h2>
+        <p>
+          Look for the endpoint that shares a path with something destructive. Put the check in
+          the one function every request goes through, not in the friendly method that already
+          does the right thing. Make your test fake agree with it. Then break the guard once, on
+          purpose, and watch the test fail.
+        </p>
+
+        <h2 id="links">Links</h2>
+        <ul>
+          <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/docs/adr/0004-factory-reset-unreachable.md">ADR 0004: Four writes, and the factory reset is unreachable</a></li>
+          <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/docs/HOW_IT_WAS_BUILT.md">How this integration is built</a></li>
+          <li><a href="../../API.html#dangerous-endpoints">API notes: dangerous endpoints</a></li>
+          <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/fake_router.py">The fake router</a></li>
+          <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router#what-it-never-calls">README: what it never calls</a></li>
+        </ul>
+      </article>
+    </main>
+
+    <!-- Shared footer: the same on every page. -->
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          An independent project, not affiliated with or endorsed by Verizon. “Verizon” and “Fios”
+          are trademarks of their owner, used only to describe compatibility.
+        </p>
+        <p>
+          Released under the
+          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/LICENSE">MIT License</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
