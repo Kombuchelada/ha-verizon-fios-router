@@ -28,4 +28,9 @@ Home Assistant installs a custom integration's `requirements` with pip when it l
 
 ## Pinned by
 
-Every test drives the real client over HTTPS against the fake router ([0006](0006-https-fake-router.md)); nothing in [`tests/`](https://github.com/Kombuchelada/ha-verizon-fios-router/tree/main/tests) patches `FiosClient`. The CI install is `pip install -r requirements_test.txt`, which brings Home Assistant and its test harness and nothing else. No test fails if someone adds a requirement to `manifest.json`: hassfest checks the manifest's shape, not its contents, so that one rests on review and [AGENTS.md](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/AGENTS.md).
+No test can pin a choice of architecture, but the tests run the client and the parser as they ship: every test drives the real client over HTTPS against the fake router ([0006](0006-https-fake-router.md)), and nothing in [`tests/`](https://github.com/Kombuchelada/ha-verizon-fios-router/tree/main/tests) patches `FiosClient`. For example:
+
+- `test_config_flow_creates_entry` in [`tests/test_setup.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/test_setup.py): the client logs in, reads the serial and logs out.
+- `test_port_links_and_speeds` in [`tests/test_sensors.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/test_sensors.py): the parser turns the `getPortConfig` fixture into link and speed entities.
+
+The CI install is `pip install -r requirements_test.txt`, which brings Home Assistant and its test harness and nothing else. No test fails if someone adds a requirement to `manifest.json`: hassfest checks the manifest's shape, not its contents, so that one rests on review and [AGENTS.md](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/AGENTS.md).

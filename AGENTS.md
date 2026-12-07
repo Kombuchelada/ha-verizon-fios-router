@@ -26,7 +26,7 @@ Hassfest, as CI runs it (needs Docker):
 docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest
 ```
 
-HACS validation runs only in CI. Lint and format checks (ruff, actionlint) are coming in [#4](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/4); until they land, match the surrounding code.
+HACS validation runs only in CI. Lint, format and release commands come with [#4](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/4) ([PR #10](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/10)); until it merges, match the surrounding code.
 
 ## The router belongs to the maintainer
 
@@ -38,36 +38,35 @@ The maintainer's CHR30A runs their household, and the router locks out its admin
 
 ## Safety limits in the code
 
-Each has a design record in [docs/adr/](docs/adr/README.md). Read the record before changing what it covers, and add one for a new decision that's hard to undo.
+Before changing what one of these covers, read its design record in [docs/adr/](docs/adr/README.md). Add a record for a new decision that's hard to undo.
 
-- One session, one login attempt: a rejected login stops and asks the user, never loops ([0002](docs/adr/0002-one-session-one-login-attempt.md)).
-- Four writes, and the guard in `FiosClient.call()` that refuses any `updateRouterDetails` body but `{"action": 0}` stays ([0004](docs/adr/0004-factory-reset-unreachable.md)). A new write is the maintainer's decision; it comes with a fake-router handler, a test, and README and API.md updates.
-- The Wi-Fi passphrase stops at the parser; diagnostics come from the snapshot and are redacted ([0005](docs/adr/0005-secrets-stop-at-the-parser.md)).
-- `manifest.json` keeps `"requirements": []` ([0001](docs/adr/0001-own-client-no-dependencies.md)).
-
-Test at the fake router's boundary: change its state, then assert on what it recorded (`router.calls`, `router.count(...)`) and on entity states ([0006](docs/adr/0006-https-fake-router.md)).
+- Never retry a rejected login: code that logs in stops on `FiosAuthError` ([0002](docs/adr/0002-one-session-one-login-attempt.md)).
+- Keep the `updateRouterDetails` guard in `FiosClient.call()`. Adding a write is the maintainer's decision ([0004](docs/adr/0004-factory-reset-unreachable.md)).
+- Drop the Wi-Fi passphrase at the parser, and build diagnostics only from the redacted snapshot ([0005](docs/adr/0005-secrets-stop-at-the-parser.md)).
+- Keep `"requirements": []` in `manifest.json` ([0001](docs/adr/0001-own-client-no-dependencies.md)).
+- Test against the fake router: change its state, then assert on what it recorded (`router.calls`, `router.count(...)`) and on entity states. Never mock the client ([0006](docs/adr/0006-https-fake-router.md)).
 
 ## Fixtures hold no real data
 
-`tests/fixtures/` is public. New fixtures come from the maintainer: `live_check.py --dump` on the router, then `scripts/scrub.py`, then a read of the output. When you edit a fixture by hand, use the placeholders already there: MACs `02:00:00:00:xx:xx`, public addresses in `203.0.113.0/24` and `2001:db8::/32`, LAN clients `192.168.1.1xx`, names `device-N`, serial `TEST0000SERIAL`. Both of these print nothing on a clean tree:
+`tests/fixtures/` is public. New fixtures come from the maintainer: `live_check.py --dump` on the router, then `scripts/scrub.py`, then a read of the output. When you edit a fixture by hand, use the placeholders already there: MACs `02:00:00:00:xx:xx`, public addresses in `203.0.113.0/24` and `2001:db8::/32`, LAN clients `192.168.1.1xx` (the router is `192.168.1.1`, its DHCP pool `192.168.1.2` to `192.168.1.254`), names `device-N`, serial `TEST0000SERIAL`. These print nothing on a clean tree: the first lists any other MAC or address, the second any key that `scrub.py`'s `DROP` removes.
 
 ```sh
-grep -rEoh '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}|\b([0-9]{1,3}\.){3}[0-9]{1,3}\b|\b2[0-9a-f]{3}:[0-9a-f:]+' tests/fixtures | sort -u | grep -vE '^(02:00:00:|192\.168\.|203\.0\.113\.|255\.|2001:db8:)'
-grep -rlE '"(key|password|passphrase|wpaKey|presharedKey)"' tests/fixtures
+grep -rEoh '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}|\b([0-9]{1,3}\.){3}[0-9]{1,3}\b|\b2[0-9a-f]{3}:[0-9a-f:]+' tests/fixtures | sort -u | grep -vE '^(02:00:00:|192\.168\.1\.(1|2|254|1[0-9]{2})$|203\.0\.113\.|255\.|2001:db8:)'
+drop=$(python3 -c 'import sys; sys.path.insert(0, "scripts"); from scrub import DROP; print("|".join(sorted(DROP)))')
+grep -rlE "\"($drop)\"" tests/fixtures
 ```
 
 ## Docs
 
-- Each safety and privacy claim in the README gets a test ([#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) closes the remaining gaps). A change to a claim or its test changes the other in the same PR.
+- Each safety and privacy claim in the README gets a test. A change to a claim or its test changes the other in the same PR.
 - `docs/API.md` records the router's behavior as observed. Add what you learn about the API there.
-- GitHub Pages publishes `docs/` as the project site. Between files in `docs/`, use relative links; to anything outside it, use a full `https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/...` link, because relative links out of `docs/` 404 on the site.
+- GitHub Pages builds the project site from `docs/`, except `docs/adr/` and `docs/HOW_IT_WAS_BUILT.md`, which [#8](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/8)'s `docs/_config.yml` excludes; those are read on GitHub. A page the site renders must not link out of `docs/` relatively, because that 404s on the site: link to code and other repo files with a full `https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/...` URL, and to other files in `docs/` relatively. A new file in `docs/` that shouldn't be on the site goes on that exclude list.
 - Verizon and Fios appear only to describe compatibility.
 
 ## Commits, PRs and releases
 
 - Branch from `main`. Changes reach `main` through PRs, and the maintainer merges them.
-- Commit subjects are short and about the product. The body says what changed and why, and ends with a `Co-Authored-By:` trailer for the agent.
+- A commit subject and a PR title start with the area they change, then a short summary: `Docs: …`, `Tests: …`, `CI: …`, `Pages: …`. The body says what changed and why, and ends with a `Co-Authored-By:` trailer for the agent.
 - A PR body says what changed, how it was tested (commands and results), and what couldn't be tested without the router. It ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- A user-visible change adds a line to `CHANGELOG.md`.
-- The version lives in `manifest.json` and as a `CHANGELOG.md` heading. Releases are a `v<version>` tag and a GitHub release, published only when the maintainer asks; #4 adds the release workflow and `docs/RELEASING.md`.
-- How this workflow runs, and what the maintainer owns: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
+- Never tag or publish a release; the maintainer does.
+- Writing a spec issue: give it the shape in [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md#1-a-spec-written-as-an-issue).

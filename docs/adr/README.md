@@ -4,7 +4,7 @@ Short records of the decisions that shape this integration: the context, what wa
 
 | # | Decision |
 | --- | --- |
-| [0001](0001-own-client-no-dependencies.md) | Its own client for the admin page's JSON API, and no runtime dependencies |
+| [0001](0001-own-client-no-dependencies.md) | Its own client, and no runtime dependencies |
 | [0002](0002-one-session-one-login-attempt.md) | Hold one admin session, and never retry a rejected login |
 | [0003](0003-own-http-session-for-the-router.md) | A separate HTTP session for the router, with certificate checks off on it alone |
 | [0004](0004-factory-reset-unreachable.md) | Four writes, and the factory reset is unreachable |

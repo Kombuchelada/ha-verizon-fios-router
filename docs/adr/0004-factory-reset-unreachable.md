@@ -20,7 +20,7 @@ The same API also uploads firmware, restores backups, and changes Wi-Fi radios a
 
   A typo, a new helper or a future refactor that sends any other body to that path raises before a byte leaves Home Assistant.
 - **Polling only reads.** The coordinator calls read methods only.
-- **The fake router agrees.** Its handler for `updateRouterDetails` in [`tests/fake_router.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/fake_router.py) asserts the body is `{"action": 0}`, so any test that reached it with another body fails.
+- **The fake router agrees, loosely.** Its handler for `updateRouterDetails` in [`tests/fake_router.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/fake_router.py) asserts the body is `{"action": 0}`. That assert runs inside the fake's aiohttp handler, so another body gets a 500, which the client raises as `FiosApiError`: a test that expects an error would still pass. The client's guard is what refuses other bodies, and `test_client_refuses_any_other_router_details_body` pins it (below).
 
 ## Alternatives rejected
 

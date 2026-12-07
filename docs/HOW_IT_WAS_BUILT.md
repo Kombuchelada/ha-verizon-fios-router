@@ -1,4 +1,4 @@
-# How this integration is built
+# How it was built
 
 This integration is built by directing AI coding agents. The maintainer decides what it does and doesn't do, sets the safety limits, tests it on their own Verizon CHR30A, and merges and releases. Agents ([Claude Code](https://claude.com/claude-code)) write the code, the tests, the docs, the specs and the pull requests. Commits carry a `Co-Authored-By: Claude` trailer, because that's how the work gets done.
 
@@ -21,7 +21,7 @@ v0.1.0 landed as a single commit, so the history doesn't show the decisions behi
 
 ### 1. A spec, written as an issue
 
-Since v0.1.0, each piece of work starts as a GitHub issue an agent can carry out without asking questions. The maintainer's request comes first, in their own words, and an agent writes the rest around it:
+Since the review that produced [#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) to [#6](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/6) ([worked examples](#worked-examples)), each piece of work starts as a GitHub issue an agent can carry out without asking questions. The maintainer's request comes first, in their own words, and an agent writes the rest around it:
 
 - **What's wanted:** the request, quoted.
 - **What I found:** the current state, and the files involved.
@@ -29,7 +29,7 @@ Since v0.1.0, each piece of work starts as a GitHub issue an agent can carry out
 - **Testing decisions:** each contract the change creates, the boundary that proves it, and the test file it extends.
 - **Out of scope**, and the maintainer's standing decisions, such as "never contact the real router".
 
-[#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) is a good example. The README says `live_check.py` only reads, and nothing checked it. The spec's testing decisions say how to prove it without a router: run the script over real HTTPS against the fake router, and assert on the requests the fake recorded.
+[#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) is a good example ([PR #11](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/11) carries it out). The README says `live_check.py` only reads, and nothing checked it. The spec's testing decisions say how to prove it without a router: run the script over real HTTPS against the fake router, and assert on the requests the fake recorded.
 
 ### 2. Agents implement in isolated worktrees
 
@@ -48,22 +48,22 @@ A fixer agent takes the findings that are in scope. Findings that would change t
 
 ### 4. CI as the guardrail
 
-Every push runs the suite on two Home Assistant releases: the pinned one and the oldest the integration supports, `2026.8.0` ([`tests.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/tests.yml)). Hassfest and HACS validation run on every push and weekly ([`validate.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/validate.yml)). [#4](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/4) adds lint, format and workflow checks, and moves releases into a tag-triggered workflow.
+Every push runs the suite on two Home Assistant releases: the pinned one and the oldest the integration supports, `2026.8.0` ([`tests.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/tests.yml)). Hassfest and HACS validation run on every push and weekly ([`validate.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/validate.yml)).
 
 ### 5. Evidence in every PR
 
-A PR says what changed, how it was checked, and what couldn't be checked without the router. The checks are things a reviewer can rerun: the commands and their results, and for each new test, the deliberate break that turned it red. The PR that added this page did the same for the design records: each "Pinned by" line that says a break fails a test was checked by making that break and running the suite.
+A PR says what changed, how it was checked, and what couldn't be checked without the router. The checks are things a reviewer can rerun: the commands and their results, and for each new test, the deliberate break that turned it red. The PR that added this page ([#12](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/12)) did the same for the design records: each "Pinned by" line that says a break fails a test was checked by making that break and running the suite.
 
 ## Worked examples
 
-The maintainer had an agent review a sibling project, [Glowbar](https://github.com/Kombuchelada/glowbar), picked the items worth doing there, and then asked for the same here. Each item became a spec, and each issue's page links the PR that closes it.
+The maintainer had an agent review a sibling project, [Glowbar](https://github.com/Kombuchelada/glowbar), picked the items worth doing there, and then asked for the same here. Each item became a spec.
 
-| Issue | What it asked for |
-| --- | --- |
-| [#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) | Tests for `scrub.py`, `live_check.py`'s read-only claim and logout on shutdown, and coverage in CI |
-| [#4](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/4) | Lint and format checks, workflow lint, and a tag-driven release workflow |
-| [#5](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/5) | The design records, this page, and AGENTS.md |
-| [#6](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/6) | Search visibility, generated screenshots, a social preview and a blog post on the project site |
+| Issue | What it asked for | Pull request |
+| --- | --- | --- |
+| [#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) | Tests for `scrub.py`, `live_check.py`'s read-only claim and logout on shutdown, and coverage in CI | [#11](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/11) |
+| [#4](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/4) | Lint and format checks, workflow lint, and a tag-driven release workflow | [#10](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/10) |
+| [#5](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/5) | The design records, this page, and AGENTS.md | [#12](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/12) |
+| [#6](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/6) | Search visibility, generated screenshots, a social preview and a blog post on the project site | Split into issues [#7](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/7), [#8](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/8) and [#9](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/9) |
 
 ## Why it works
 

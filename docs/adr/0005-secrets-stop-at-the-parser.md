@@ -13,7 +13,7 @@ Other responses carry the router's serial, its public addresses, and every clien
 - **Parse, don't pass through.** [`models.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/custom_components/fios_router/models.py) turns raw responses into a frozen `Snapshot`. `parse_guest_wifi` keeps only whether guest Wi-Fi is on and which bands a write must name; no field anywhere in the snapshot holds a key. The raw responses are dropped at the end of each poll, and never logged or stored.
 - **Diagnostics come from the snapshot.** [`diagnostics.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/custom_components/fios_router/diagnostics.py) dumps the parsed snapshot, never raw responses, and redacts the password, serial, public IPv4 and IPv6, delegated prefix, and every MAC, IP and device name.
 - **The password isn't echoed.** When a login fails, the config flow shows the form again without the password in it.
-- **Fixtures are scrubbed.** New fixtures come from `scripts/live_check.py --dump` on a real router, then [`scripts/scrub.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/scripts/scrub.py), which drops `key`, `password`, `passphrase`, `wpaKey` and `presharedKey`, replaces MACs, names and serials with placeholders, and moves public addresses into documentation ranges.
+- **Fixtures are scrubbed.** New fixtures come from `scripts/live_check.py --dump` on a real router, then [`scripts/scrub.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/scripts/scrub.py), which drops the Wi-Fi key and password fields (its `DROP` set), replaces MACs, names and serials with placeholders, and moves public addresses into documentation ranges.
 
 ## Alternatives rejected
 

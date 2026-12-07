@@ -26,7 +26,7 @@ Around the client:
 - The [coordinator](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/custom_components/fios_router/coordinator.py) turns `FiosAuthError` into `ConfigEntryAuthFailed`, which stops polling and opens a reauth flow. Connection errors become `UpdateFailed`: entities go unavailable and polling carries on.
 - The [config flow](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/custom_components/fios_router/config_flow.py) logs in once to check the password, reads the serial, and logs out, whatever the outcome.
 - [`__init__.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/custom_components/fios_router/__init__.py) logs out on unload and on Home Assistant shutdown, and also when setup fails, because each setup retry builds a new client.
-- The poll interval is 60 s by default, with a minimum of 30 s, so polling keeps the session inside the router's 600 s idle timeout.
+- The poll interval is 60 s by default, and the options allow 30 s to 3600 s. Up to 600 s, each poll comes before the router's idle timeout, so one session carries every poll. Above 600 s the session lapses between polls: each poll's first call answers 401 and the client logs in again, so the user who picks a long interval gets one login per poll, with the right password.
 
 ## Alternatives rejected
 
@@ -36,7 +36,7 @@ Around the client:
 
 ## Consequences
 
-- Each configured router holds one of its ten admin sessions all the time. The README's Security notes say so.
+- At any poll interval up to 600 s, each configured router holds one of its ten admin sessions all the time. The README's Security notes say so.
 - A poll is nine requests in a row, never in parallel.
 - After a password change, once the router drops the old session, the integration makes one failed login and then waits for the user. A reboot shows as unavailable and recovers on its own.
 - Adding a code path that logs in means keeping it to one attempt: a new caller of `async_login` handles `FiosAuthError` by stopping, not looping.

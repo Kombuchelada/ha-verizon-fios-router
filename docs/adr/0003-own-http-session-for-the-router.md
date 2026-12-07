@@ -37,4 +37,9 @@ async_create_clientsession(
 
 ## Pinned by
 
-The fake router ([0006](0006-https-fake-router.md)) generates a self-signed certificate for `127.0.0.1` each test session and sets its `authToken` cookie on that IP address, so every test that logs in depends on both settings. Turning `verify_ssl` on, or swapping in the default `CookieJar()`, makes nearly the whole suite fail or error. No test checks that the integration leaves Home Assistant's shared sessions alone; that rests on `create_client` being the only place a session is made.
+The fake router ([0006](0006-https-fake-router.md)) generates a self-signed certificate for `127.0.0.1` each test session and sets its `authToken` cookie on that IP address, so every test that logs in depends on both settings. In [`tests/test_setup.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/test_setup.py):
+
+- `test_config_flow_creates_entry`: the config flow's session logs in over the self-signed HTTPS, reads the serial with the cookie, and logs out.
+- `test_failed_setup_logs_out`: the config entry's session logs in, and when setup fails it logs out with the same cookie.
+
+Turning `verify_ssl` on fails both, and swapping in the default `CookieJar()` fails both; either break also makes every test that starts from a loaded entry error in setup. No test checks that the integration leaves Home Assistant's shared sessions alone; that rests on `create_client` being the only place a session is made.
