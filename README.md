@@ -115,7 +115,7 @@ Python 3.14 (Home Assistant 2026.10's requirement):
 
 ```sh
 python3.14 -m venv .venv
-.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pip install -r requirements_test.txt -r requirements_lint.txt
 .venv/bin/pytest
 ```
 
@@ -124,8 +124,8 @@ The tests run Home Assistant with the integration against an HTTPS fake router (
 Lint and format with [ruff](https://docs.astral.sh/ruff/), at the version CI pins in `requirements_lint.txt` (settings in `pyproject.toml`); CI also checks the workflows with [actionlint](https://github.com/rhysd/actionlint):
 
 ```sh
-uvx ruff@0.17.6 check .
-uvx ruff@0.17.6 format .
+.venv/bin/ruff check .
+.venv/bin/ruff format .
 ```
 
 Releases are cut by pushing a version tag; see [docs/RELEASING.md](docs/RELEASING.md).

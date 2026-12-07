@@ -1,2 +1,2 @@
-# Pins ruff for CI and local runs (`uvx ruff@<version>` uses the same one).
+# Pins ruff for CI and for the dev venv in README.md.
 ruff==0.17.6
