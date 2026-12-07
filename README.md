@@ -119,7 +119,7 @@ python3.14 -m venv .venv
 .venv/bin/pytest
 ```
 
-The tests run Home Assistant with the integration against an HTTPS fake router (`tests/fake_router.py`) that enforces the real login, cookie and XSRF rules and serves sanitized sample responses from a CHR30A (`tests/fixtures/`). They never contact a real router. CI runs them on the pinned Home Assistant release and on the oldest supported one, plus hassfest and HACS validation.
+The tests run Home Assistant with the integration against an HTTPS fake router (`tests/fake_router.py`) that enforces the real login, cookie and XSRF rules and serves sanitized sample responses from a CHR30A (`tests/fixtures/`). They never contact a real router. CI runs them on the pinned Home Assistant release and on the oldest supported one, plus hassfest and HACS validation; the pinned run reports coverage in its job summary. For coverage locally: `.venv/bin/pytest --cov=custom_components/fios_router`.
 
 Lint and format with [ruff](https://docs.astral.sh/ruff/), at the version CI pins in `requirements_lint.txt` (settings in `pyproject.toml`); CI also checks the workflows with [actionlint](https://github.com/rhysd/actionlint):
 
