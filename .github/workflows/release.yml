@@ -4,18 +4,19 @@
 #
 # Running it by hand (workflow_dispatch), or on a pull request that changes what a release is
 # made from, is a dry run: it checks the changelog, runs the tests, builds the zip (kept as a
-# workflow artifact), shows the release notes it would publish in the run summary, and
-# publishes nothing.
+# workflow artifact), shows the release notes it would publish in the run summary, and skips
+# the publish job. Only that job can write to the repo.
 name: Release
 
 on:
   push:
     tags: ["v*"]
   # Catches a release-breaking change (a changelog the notes can't be read from, a version
-  # bump without notes) before it's merged and tagged.
+  # bump without notes, tests the release can't call) before it's merged and tagged.
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - .github/workflows/tests.yml
       - scripts/release_notes.py
       - CHANGELOG.md
       - custom_components/fios_router/manifest.json
@@ -34,8 +35,9 @@ defaults:
     shell: bash
 
 env:
-  DRY_RUN: ${{ github.event_name != 'push' }}
-  TAG: ${{ github.ref_name }}
+  # The pushed tag; empty on a dry run, which starts from a branch or pull request and so
+  # checks only the changelog.
+  TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
 
 jobs:
   check:
@@ -48,16 +50,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      # The Python ruff targets, so the script runs as it was linted.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
 
-      # A dry run starts from a branch or pull request, not a tag, so it checks only the changelog.
       - name: Check the tag matches manifest.json and CHANGELOG.md has notes for it
         id: version
         run: |
-          if [[ "$DRY_RUN" == true ]]; then
-            python3 scripts/release_notes.py > /dev/null
-          else
-            python3 scripts/release_notes.py --tag "$TAG" > /dev/null
-          fi
+          python scripts/release_notes.py ${TAG:+--tag "$TAG"} > /dev/null
           echo "version=$(jq -r .version custom_components/fios_router/manifest.json)" >> "$GITHUB_OUTPUT"
 
   tests:
@@ -65,19 +66,20 @@ jobs:
     needs: check
     uses: ./.github/workflows/tests.yml
 
-  release:
-    name: ${{ github.event_name == 'push' && 'Build and publish' || 'Dry run (build only)' }}
+  build:
+    name: ${{ github.event_name == 'push' && 'Build' || 'Dry run (build only)' }}
     needs: [check, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
     env:
       VERSION: ${{ needs.check.outputs.version }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
 
       # The integration's folder at the zip's root, as HACS and a manual install unpack it
       # into custom_components/fios_router/.
@@ -87,19 +89,16 @@ jobs:
           (cd custom_components/fios_router && zip -r -X ../../build/fios_router.zip . -x '*__pycache__*')
           unzip -l build/fios_router.zip
 
-      - name: Write the release notes
+      - name: Show the release notes
         run: |
-          tag_args=()
-          if [[ "$DRY_RUN" != true ]]; then tag_args=(--tag "$TAG"); fi
-          python3 scripts/release_notes.py "${tag_args[@]}" build/fios_router.zip > "$RUNNER_TEMP/notes.md"
           {
-            if [[ "$DRY_RUN" == true ]]; then
-              echo "# Dry run: release notes for $VERSION (not published)"
-            else
+            if [[ -n "$TAG" ]]; then
               echo "# Release notes for $VERSION"
+            else
+              echo "# Dry run: release notes for $VERSION (not published)"
             fi
             echo
-            cat "$RUNNER_TEMP/notes.md"
+            python scripts/release_notes.py build/fios_router.zip
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
@@ -108,11 +107,35 @@ jobs:
           path: build/fios_router.zip
           if-no-files-found: error
 
+  publish:
+    name: Publish
+    if: github.event_name == 'push'
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      # The zip the build job made and summarized, not a rebuild.
+      - uses: actions/download-artifact@v8
+        with:
+          name: fios_router-${{ env.VERSION }}
+          path: build
+
       - name: Publish the GitHub release
-        if: env.DRY_RUN != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          python scripts/release_notes.py --tag "$TAG" build/fios_router.zip > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" build/fios_router.zip \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "v$VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"
