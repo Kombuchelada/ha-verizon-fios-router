@@ -22,10 +22,11 @@ HACS offers the new version as soon as the release is up.
      `YYYY-MM-DD`), start a new empty `## [Unreleased]` above it, and update the compare links
      at the bottom. Write each entry on one line: GitHub shows every newline in release notes
      as a line break.
-2. Optionally, do a dry run: **Actions > Release > Run workflow** (or
-   `gh workflow run release.yml --ref <branch>`). It checks the changelog, runs the tests and
-   builds the zip, which it keeps as the run's artifact. The run summary shows the release notes
-   it would publish. Nothing is published.
+2. The pull request runs the Release workflow as a dry run, because it changes `CHANGELOG.md`
+   and `manifest.json`. It checks the changelog, runs the tests and builds the zip, which it
+   keeps as the run's artifact. The run summary shows the release notes it would publish.
+   Nothing is published. To dry-run any branch by hand: **Actions > Release > Run workflow**
+   (or `gh workflow run release.yml --ref <branch>`).
 3. Merge to `main`, then tag that commit and push the tag:
 
    ```sh

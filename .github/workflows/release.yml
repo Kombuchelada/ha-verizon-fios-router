@@ -2,14 +2,23 @@
 # and CHANGELOG.md, runs the tests, builds fios_router.zip and creates the GitHub release with
 # its notes from CHANGELOG.md and the zip attached. docs/RELEASING.md lists the steps.
 #
-# Running it by hand (workflow_dispatch) is a dry run: it checks the changelog, runs the tests,
-# builds the zip (kept as a workflow artifact), shows the release notes it would publish in the
-# run summary, and publishes nothing.
+# Running it by hand (workflow_dispatch), or on a pull request that changes what a release is
+# made from, is a dry run: it checks the changelog, runs the tests, builds the zip (kept as a
+# workflow artifact), shows the release notes it would publish in the run summary, and
+# publishes nothing.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  # Catches a release-breaking change (a changelog the notes can't be read from, a version
+  # bump without notes) before it's merged and tagged.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release_notes.py
+      - CHANGELOG.md
+      - custom_components/fios_router/manifest.json
   workflow_dispatch:
 
 permissions:
@@ -40,7 +49,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # A dry run starts from a branch, not a tag, so it checks only the changelog.
+      # A dry run starts from a branch or pull request, not a tag, so it checks only the changelog.
       - name: Check the tag matches manifest.json and CHANGELOG.md has notes for it
         id: version
         run: |
