@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kombuchelada.github.io/ha-verizon-fios-router/sitemap.xml

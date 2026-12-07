@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title }}</title>
+    <meta name="description" content="{{ page.description | strip | escape }}">
+    <link rel="canonical" href="{{ page.url | absolute_url }}">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="images/icon.png">
+    <link rel="apple-touch-icon" href="images/icon.png">
+    <link rel="stylesheet" href="style.css">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="{{ site.title }}">
+    <meta property="og:title" content="{{ page.title }}">
+    <meta property="og:description" content="{{ page.description | strip | escape }}">
+    <meta property="og:url" content="{{ page.url | absolute_url }}">
+    <meta property="og:image" content="{{ '/images/social-preview.png' | absolute_url }}">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta name="twitter:card" content="summary_large_image">
+  </head>
+  <body>
+    <!-- Markdown pages at the top of the site use this layout; its header and footer are the
+         same markup as index.html's. -->
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="./">
+          <img src="images/icon.png" width="40" height="40" alt="">
+          <span>Fios Router for Home Assistant</span>
+        </a>
+        <nav aria-label="Site">
+          <ul>
+            <li><a href="./#features">Features</a></li>
+            <li><a href="./#install">Install</a></li>
+            <li><a href="./#faq">FAQ</a></li>
+            <li><a href="API.html">API notes</a></li>
+            <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router">GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <article class="wrap prose">
+{{ content }}
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          An independent project, not affiliated with or endorsed by Verizon. “Verizon” and “Fios”
+          are trademarks of their owner, used only to describe compatibility.
+        </p>
+        <p>
+          Released under the
+          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/LICENSE">MIT License</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
