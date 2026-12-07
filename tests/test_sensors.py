@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import base64
 import json
+import logging
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.fios_router.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.fios_router.diagnostics import async_get_config_entry_diagnostics
 
 from . import tick
-from .fake_router import FakeRouter
+from .fake_router import USER, FakeRouter
 
 
 def _broadband(router: FakeRouter) -> dict:
@@ -36,8 +39,12 @@ async def test_port_links_and_speeds(hass: HomeAssistant, loaded: MockConfigEntr
     assert hass.states.get("sensor.fios_router_2_5g_lan2_speed").state == "100"
 
 
-async def test_port_dropping_to_100_shows(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
-    lan1 = next(p for p in router.data["/CRSP/getPortConfig"]["portConfigList"] if p["portType"] == 2)
+async def test_port_dropping_to_100_shows(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
+    lan1 = next(
+        p for p in router.data["/CRSP/getPortConfig"]["portConfigList"] if p["portType"] == 2
+    )
     lan1["activeService"]["speedMbps"] = 100
     await tick(hass, seconds=61)
     assert hass.states.get("sensor.fios_router_2_5g_lan1_speed").state == "100"
@@ -66,7 +73,9 @@ async def test_wan_throughput_from_counter_deltas(
     assert hass.states.get("sensor.fios_router_wan_upload").state == "1.0"
 
 
-async def test_counter_reset_gives_no_rate(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_counter_reset_gives_no_rate(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     _advance_counters(router, 60, rx=75_000_000, tx=0)
     await tick(hass, seconds=61)
     router.data["/CRSP/getNetworkConnections"]["timestamp"] += 60_000
@@ -80,7 +89,9 @@ async def test_wan_usage_windows(hass: HomeAssistant, loaded: MockConfigEntry) -
     assert hass.states.get("sensor.fios_router_wan_uploaded_last_hour").state == "45.152498654"
 
 
-async def test_active_devices(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_active_devices(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     assert hass.states.get("sensor.fios_router_active_devices").state == "7"
     router.data["/CRSP/getDeviceDetails"]["deviceList"][0]["status"] = 1
     await tick(hass, seconds=61)
@@ -132,4 +143,27 @@ async def test_diagnostics_carry_no_secrets(
     assert "guest-passphrase" not in dump
     assert router.data["/CRSP/getRouterDetails"]["serialNumber"] not in dump
     assert "203.0.113" not in dump
+    assert "2001:db8" not in dump
+    assert "192.168.1.1" not in dump  # client IPs, 192.168.1.101 and up
+    assert "device-" not in dump
     assert "02:00:00" not in dump
+
+
+async def test_debug_log_carries_no_secrets(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    router: FakeRouter,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for band in router.data["/CRSP/getWifiDetailsByNetworkType"]["wifiInfoList"]:
+        band["key"] = "guest-passphrase"
+    caplog.set_level(logging.DEBUG)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    router.expire_sessions()  # a re-login and a retried read, both logged
+    await tick(hass, seconds=61)
+    assert "logging in again" in caplog.text
+    assert router.password not in caplog.text
+    # The client holds the password only inside its Authorization header.
+    assert base64.b64encode(f"{USER}:{router.password}".encode()).decode() not in caplog.text
+    assert "guest-passphrase" not in caplog.text

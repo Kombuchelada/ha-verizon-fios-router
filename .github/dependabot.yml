@@ -1,0 +1,13 @@
+# GitHub Actions only, in one grouped pull request a week at most. Python dependencies
+# follow Home Assistant's releases by hand (requirements_test.txt, requirements_lint.txt).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: CI

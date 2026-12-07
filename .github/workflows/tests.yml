@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  # The release workflow runs these tests before it publishes.
+  workflow_call:
 
 permissions:
   contents: read
@@ -17,6 +19,7 @@ jobs:
         include:
           - ha: "2026.10.2 (pinned)"
             phcc: ""
+            coverage: true
           - ha: "2026.8.0 (minimum, hacs.json)"
             phcc: "0.13.354"
     name: pytest on HA ${{ matrix.ha }}
@@ -33,4 +36,9 @@ jobs:
           if [ -n "${{ matrix.phcc }}" ]; then
             pip install "pytest-homeassistant-custom-component==${{ matrix.phcc }}"
           fi
-      - run: python -m pytest -q
+      - run: python -m pytest -q ${{ matrix.coverage && '--cov=custom_components/fios_router' || '' }}
+      - name: Coverage summary
+        if: matrix.coverage
+        run: |
+          echo "### Coverage: $(python -m coverage report --format=total)%" >> "$GITHUB_STEP_SUMMARY"
+          python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
