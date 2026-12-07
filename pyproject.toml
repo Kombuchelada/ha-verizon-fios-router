@@ -1,0 +1,48 @@
+# Lint and format settings only: the integration ships through HACS, not as a package.
+# CI runs `ruff check` and `ruff format --check` with the version in requirements_lint.txt.
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+# Close to Home Assistant core's choices, without its docstring and pylint sets.
+select = [
+    "ASYNC", # blocking calls in async code
+    "B",     # bugbear
+    "C4",    # comprehensions
+    "E",     # pycodestyle errors
+    "F",     # pyflakes
+    "FLY",   # static joins as f-strings
+    "G",     # logging format strings
+    "I",     # import order
+    "LOG",   # logging misuse
+    "PERF",  # performance anti-patterns
+    "PGH",   # pygrep hooks (blanket noqa / type: ignore)
+    "PIE",   # misc lints
+    "PT",    # pytest style
+    "RET",   # return statements
+    "RSE",   # raise statements
+    "RUF",   # ruff's own rules
+    "SIM",   # simplifications
+    "T20",   # print
+    "TID",   # tidy imports
+    "UP",    # pyupgrade for py314
+    "W",     # pycodestyle warnings
+]
+ignore = [
+    "E501",   # the formatter wraps code; long strings and comments are left alone
+    "RUF012", # Home Assistant's _attr_* class attributes are meant to be overridden
+]
+# Typographic dashes in prose comments ("10–15 s") are deliberate.
+allowed-confusables = ["–", "—"]
+
+[tool.ruff.lint.per-file-ignores]
+# Command-line tools that report to the terminal.
+"scripts/*.py" = ["T20"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "tests"]
+combine-as-imports = true
+split-on-trailing-comma = false
