@@ -9,9 +9,16 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
+### Security
+
+- The guard that keeps the router's factory reset unreachable now compares the exact request body and accepts only plain API paths. Before, `{"action": false}`, `{"action": 0.0}` and other spellings of the reboot path (a trailing `/`, a query string, a different case) got past it. Nothing in the integration sent any of these. ([#15](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/15))
+
 ### Added
 
 - Releases are checked, tested and published by a GitHub Actions workflow when a version tag is pushed, with `fios_router.zip` attached for manual installs.
+- `hacs.json` names the US as the integration's country, since Fios is sold only there. HACS needs this to list the integration in its default catalog.
 
 ## [0.1.0] - 2026-10-22
 
@@ -23,5 +30,6 @@ First public release.
 - Config flow with reauth, adjustable poll interval, redacted diagnostics.
 - Tested on the Verizon CHR30A, firmware 4.1.7.8822. Requires Home Assistant 2026.8.0 or newer.
 
-[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Kombuchelada/ha-verizon-fios-router/releases/tag/v0.1.0
