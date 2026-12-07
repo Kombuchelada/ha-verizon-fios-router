@@ -23,8 +23,8 @@ jobs:
             phcc: "0.13.354"
     name: pytest on HA ${{ matrix.ha }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
