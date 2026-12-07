@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
-import pytest
 from aiohttp import web
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from . import tick
 from .fake_router import FakeRouter
 
-READ_ONLY = ("/CRSP/get", "/CRSP/tr181/getParameterValues", "/CRSP/open/", "/CRSP/logout", "/CreateXSRFToken")
+READ_ONLY = (
+    "/CRSP/get",
+    "/CRSP/tr181/getParameterValues",
+    "/CRSP/open/",
+    "/CRSP/logout",
+    "/CreateXSRFToken",
+)
 MAC = "02:00:00:00:00:06"
 
 
@@ -27,13 +32,17 @@ def _writes(router: FakeRouter) -> list[tuple[str, object]]:
     return [(p, b) for _, p, b in router.calls if not p.startswith(READ_ONLY)]
 
 
-async def test_polling_never_writes(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_polling_never_writes(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     for _ in range(3):
         await tick(hass, seconds=61)
     assert _writes(router) == []
 
 
-async def test_upnp_switch_round_trip(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_upnp_switch_round_trip(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     entity_id = "switch.fios_router_upnp"
     assert hass.states.get(entity_id).state == STATE_OFF
     await _call(hass, "switch", "turn_on", entity_id)
@@ -63,7 +72,9 @@ async def test_guest_wifi_with_son_writes_only_the_son_band(
     # ...then read back from the router.
     await tick(hass, seconds=16)
     assert hass.states.get(entity_id).state == STATE_ON
-    assert all(w["enabled"] for w in router.data["/CRSP/getWifiDetailsByNetworkType"]["wifiInfoList"])
+    assert all(
+        w["enabled"] for w in router.data["/CRSP/getWifiDetailsByNetworkType"]["wifiInfoList"]
+    )
 
 
 async def test_guest_wifi_without_son_writes_every_band(
@@ -72,8 +83,12 @@ async def test_guest_wifi_without_son_writes_every_band(
     router.data["/CRSP/getWifiDetailsByNetworkType"]["sonEnabled"] = False
     await tick(hass, seconds=61)
     await _call(hass, "switch", "turn_on", "switch.fios_router_guest_wi_fi")
-    (path, body), = _writes(router)
-    assert sorted(b["radioAlias"] for b in body["wifiInfoList"]) == ["WLAN_24G", "WLAN_5G", "WLAN_6G"]
+    ((_path, body),) = _writes(router)
+    assert sorted(b["radioAlias"] for b in body["wifiInfoList"]) == [
+        "WLAN_24G",
+        "WLAN_5G",
+        "WLAN_6G",
+    ]
     assert all(b == {"radioAlias": b["radioAlias"], "enabled": True} for b in body["wifiInfoList"])
 
 
@@ -81,7 +96,9 @@ async def test_internet_access_switch_blocks_one_device(
     hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
 ) -> None:
     registry = er.async_get(hass)
-    entity_id = registry.async_get_entity_id("switch", "fios_router", f"TEST0000SERIAL_internet_{MAC.replace(':', '').lower()}")
+    entity_id = registry.async_get_entity_id(
+        "switch", "fios_router", f"TEST0000SERIAL_internet_{MAC.replace(':', '').lower()}"
+    )
     assert registry.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
     registry.async_update_entity(entity_id, disabled_by=None)
     await hass.config_entries.async_reload(loaded.entry_id)
@@ -98,7 +115,9 @@ async def test_internet_access_switch_blocks_one_device(
     ]
 
 
-async def test_reboot_sends_only_a_reboot(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_reboot_sends_only_a_reboot(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     await _call(hass, "button", "press", "button.fios_router_reboot")
     assert router.reboots == 1
     # action 1/2 on this endpoint are factory resets; the body must be exactly this.
@@ -140,7 +159,7 @@ async def test_client_refuses_any_other_router_details_body(
 ) -> None:
     # updateRouterDetails is also the factory reset: however the path is spelled, the only
     # body that may reach it is the reboot's {"action": 0}, byte for byte.
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"^refusing "):
         await loaded.runtime_data.client.call(path, body)
     assert _writes(router) == []
 
