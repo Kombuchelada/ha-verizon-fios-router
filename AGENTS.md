@@ -60,7 +60,7 @@ grep -rlE "\"($drop)\"" tests/fixtures
 
 - Each safety and privacy claim in the README gets a test. A change to a claim or its test changes the other in the same PR.
 - `docs/API.md` records the router's behavior as observed. Add what you learn about the API there.
-- GitHub Pages builds the project site from `docs/`, except `docs/adr/` and `docs/HOW_IT_WAS_BUILT.md`, which [#8](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/8)'s `docs/_config.yml` excludes; those are read on GitHub. A page the site renders must not link out of `docs/` relatively, because that 404s on the site: link to code and other repo files with a full `https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/...` URL, and to other files in `docs/` relatively. A new file in `docs/` that shouldn't be on the site goes on that exclude list.
+- GitHub Pages builds the project site from `docs/`. `docs/adr/` and `docs/HOW_IT_WAS_BUILT.md` are read on GitHub: [#8](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/8) adds a `docs/_config.yml` that excludes them from the site. A page the site renders must not link out of `docs/` relatively, because that 404s on the site: link to code and other repo files with a full `https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/...` URL, and to other files in `docs/` relatively. A new file in `docs/` that shouldn't be on the site goes on that exclude list.
 - Verizon and Fios appear only to describe compatibility.
 
 ## Commits, PRs and releases
