@@ -16,6 +16,7 @@ import base64
 import contextlib
 import json
 import logging
+import re
 from typing import Any
 
 import aiohttp
@@ -30,8 +31,13 @@ STALE_XSRF = (403, 419)
 
 # updateRouterDetails is also the factory-reset endpoint: action 1 restores
 # defaults and action 2 restores them keeping the admin password. Only 0 reboots,
-# and call() refuses any other body for that path.
+# and call() refuses any other body for that path. It compares the JSON bytes, since
+# False and 0.0 equal 0 in Python but not on the wire, and it accepts only plain paths
+# (no query, dot segments, escapes, empty or trailing segments), compared without case,
+# so no other spelling of the path can reach the router.
 REBOOT_PATH = "/CRSP/updateRouterDetails"
+REBOOT_BODY = json.dumps({"action": 0})
+PLAIN_PATH = re.compile(r"(?:/[A-Za-z0-9:]+)+")
 
 GUEST_NETWORK = 1  # networkType: 0 primary, 1 guest, 2 IoT
 
@@ -134,8 +140,10 @@ class FiosClient:
 
     async def call(self, path: str, body: Any = None) -> Any:
         """Authenticated POST; logs in if needed, and once more if the session is gone."""
-        if path == REBOOT_PATH and body != {"action": 0}:
-            raise ValueError(f"refusing {path} with {body}: only action 0 is a reboot")
+        if not PLAIN_PATH.fullmatch(path):
+            raise ValueError(f"refusing {path!r}: not a plain API path")
+        if path.casefold() == REBOOT_PATH.casefold() and json.dumps(body) != REBOOT_BODY:
+            raise ValueError(f"refusing {path} with {body!r}: only action 0 is a reboot")
         async with self._lock:
             logged_in = False
             if not self._xsrf:

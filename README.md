@@ -143,6 +143,10 @@ The Home Assistant screenshots in `docs/images/` (`device-*.png`, `history-*.png
 
 The [site](https://kombuchelada.github.io/ha-verizon-fios-router/) is `docs/`, built by GitHub Pages. `scripts/build-site.sh OUT_DIR` builds it as Pages does (Docker), `scripts/check_site.py OUT_DIR --vnu PATH` validates the build (HTML and CSS with the Nu validator, JSON-LD, links; `--readme README.md` link-checks Markdown too), and `.venv/bin/python scripts/shoot_site.py OUT_DIR SHOTS_DIR` screenshots every page in light and dark at desktop and phone width. `scripts/render-social-preview.sh` renders `docs/images/social-preview.png` from `scripts/social-preview.html` with headless Chromium; `docs/images/icon.png` (the favicon) is a copy of `custom_components/fios_router/brand/icon.png`.
 
+## How it's built
+
+This integration is built by directing AI coding agents (Claude Code): the maintainer decides what to take on, tests on their own CHR30A and ships, and agents write the code, tests and docs against the fake router. [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) shows the workflow with real issues, and [docs/adr/](docs/adr/README.md) records the design decisions, each with the test that pins it. Agents start from [AGENTS.md](AGENTS.md).
+
 ## License
 
 [MIT](LICENSE). This is an independent project, not affiliated with or endorsed by Verizon. "Verizon" and "Fios" are trademarks of their owner, used here only to describe compatibility.

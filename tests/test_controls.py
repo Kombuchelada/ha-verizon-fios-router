@@ -126,11 +126,30 @@ async def test_refused_write_surfaces_as_an_error(
         )
 
 
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/CRSP/updateRouterDetails", {"action": 1}),  # factory reset
+        ("/CRSP/updateRouterDetails", {"action": 2}),  # factory reset, keeping the admin password
+        ("/CRSP/updateRouterDetails", {"action": False}),  # == 0 in Python, sent as false
+        ("/CRSP/updateRouterDetails", {"action": 0.0}),  # == 0 in Python, sent as 0.0
+        ("/CRSP/updateRouterDetails", {"action": 0, "reset": 1}),
+        ("/CRSP/updateRouterDetails/", {"action": 1}),
+        ("/CRSP/updateRouterDetails?x=1", {"action": 1}),
+        ("//CRSP/updateRouterDetails", {"action": 1}),
+        ("/CRSP/./updateRouterDetails", {"action": 1}),
+        ("/CRSP/x/../updateRouterDetails", {"action": 1}),
+        ("/CRSP/update%52outerDetails", {"action": 1}),
+        ("/crsp/updaterouterdetails", {"action": 1}),
+    ],
+)
 async def test_client_refuses_any_other_router_details_body(
-    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter, path: str, body: object
 ) -> None:
-    with pytest.raises(ValueError, match="only action 0 is a reboot"):
-        await loaded.runtime_data.client.call("/CRSP/updateRouterDetails", {"action": 1})
+    # updateRouterDetails is also the factory reset: however the path is spelled, the only
+    # body that may reach it is the reboot's {"action": 0}, byte for byte.
+    with pytest.raises(ValueError, match=r"^refusing "):
+        await loaded.runtime_data.client.call(path, body)
     assert router.writes_seen() == []
 
 
