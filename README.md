@@ -119,6 +119,10 @@ python3.14 -m venv .venv
 
 The tests run Home Assistant with the integration against an HTTPS fake router (`tests/fake_router.py`) that enforces the real login, cookie and XSRF rules and serves sanitized sample responses from a CHR30A (`tests/fixtures/`). They never contact a real router. CI runs them on the pinned Home Assistant release and on the oldest supported one, plus hassfest and HACS validation.
 
+## How it's built
+
+This integration is built by directing AI coding agents (Claude Code): the maintainer sets the scope and the safety limits and tests on their own CHR30A, and agents write the code, tests and docs against the fake router. [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) shows the workflow with real issues, and [docs/adr/](docs/adr/README.md) records the design decisions, each with the test that pins it. Agents start from [AGENTS.md](AGENTS.md).
+
 ## License
 
 [MIT](LICENSE). This is an independent project, not affiliated with or endorsed by Verizon. "Verizon" and "Fios" are trademarks of their owner, used here only to describe compatibility.
