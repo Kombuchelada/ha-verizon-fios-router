@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.fios_router.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.fios_router.diagnostics import async_get_config_entry_diagnostics
 
 from . import tick
 from .fake_router import FakeRouter
@@ -36,8 +36,12 @@ async def test_port_links_and_speeds(hass: HomeAssistant, loaded: MockConfigEntr
     assert hass.states.get("sensor.fios_router_2_5g_lan2_speed").state == "100"
 
 
-async def test_port_dropping_to_100_shows(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
-    lan1 = next(p for p in router.data["/CRSP/getPortConfig"]["portConfigList"] if p["portType"] == 2)
+async def test_port_dropping_to_100_shows(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
+    lan1 = next(
+        p for p in router.data["/CRSP/getPortConfig"]["portConfigList"] if p["portType"] == 2
+    )
     lan1["activeService"]["speedMbps"] = 100
     await tick(hass, seconds=61)
     assert hass.states.get("sensor.fios_router_2_5g_lan1_speed").state == "100"
@@ -66,7 +70,9 @@ async def test_wan_throughput_from_counter_deltas(
     assert hass.states.get("sensor.fios_router_wan_upload").state == "1.0"
 
 
-async def test_counter_reset_gives_no_rate(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_counter_reset_gives_no_rate(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     _advance_counters(router, 60, rx=75_000_000, tx=0)
     await tick(hass, seconds=61)
     router.data["/CRSP/getNetworkConnections"]["timestamp"] += 60_000
@@ -80,7 +86,9 @@ async def test_wan_usage_windows(hass: HomeAssistant, loaded: MockConfigEntry) -
     assert hass.states.get("sensor.fios_router_wan_uploaded_last_hour").state == "45.152498654"
 
 
-async def test_active_devices(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_active_devices(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     assert hass.states.get("sensor.fios_router_active_devices").state == "7"
     router.data["/CRSP/getDeviceDetails"]["deviceList"][0]["status"] = 1
     await tick(hass, seconds=61)

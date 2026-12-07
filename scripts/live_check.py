@@ -32,9 +32,9 @@ import aiohttp
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from custom_components.fios_router.api import FiosAuthError, FiosClient, FiosError  # noqa: E402
-from custom_components.fios_router.const import PORT_NAMES  # noqa: E402
-from custom_components.fios_router.models import build_snapshot  # noqa: E402
+from custom_components.fios_router.api import FiosAuthError, FiosClient, FiosError
+from custom_components.fios_router.const import PORT_NAMES
+from custom_components.fios_router.models import build_snapshot
 
 # Snapshot key -> (client method, file name the fake router serves it under).
 READS = {
@@ -56,7 +56,9 @@ async def main(dump: pathlib.Path | None) -> int:
     password = os.environ.get("FIOS_PASSWORD") or getpass.getpass(f"Admin password for {host}: ")
 
     connector = aiohttp.TCPConnector(ssl=False)  # the router's certificate is self-signed
-    async with aiohttp.ClientSession(connector=connector, cookie_jar=aiohttp.CookieJar(unsafe=True)) as session:
+    async with aiohttp.ClientSession(
+        connector=connector, cookie_jar=aiohttp.CookieJar(unsafe=True)
+    ) as session:
         client = FiosClient(session, host, user, password)
         try:
             await client.async_login()
@@ -74,19 +76,35 @@ async def main(dump: pathlib.Path | None) -> int:
                     continue
                 if dump:
                     body = {"report": raw[key]} if key == "port_stats" else raw[key]
-                    (dump / f"{name}.json").write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
+                    (dump / f"{name}.json").write_text(
+                        json.dumps(body, indent=1, sort_keys=True) + "\n"
+                    )
             if failed:
-                print(f"{len(failed)} of {len(READS)} reads failed; the integration needs all but port_stats.")
+                print(
+                    f"{len(failed)} of {len(READS)} reads failed; the integration needs all but port_stats."
+                )
                 return 1
 
             s = build_snapshot(raw)
-            print(f"model {s.model}  firmware {s.firmware}  hardware {s.hardware}  uptime {s.uptime_s // 3600} h")
-            print(f"wan up {s.wan_up}  ipv4 {'yes' if s.public_ipv4 else 'no'}  ipv6 {'yes' if s.public_ipv6 else 'no'}")
+            print(
+                f"model {s.model}  firmware {s.firmware}  hardware {s.hardware}  uptime {s.uptime_s // 3600} h"
+            )
+            print(
+                f"wan up {s.wan_up}  ipv4 {'yes' if s.public_ipv4 else 'no'}  ipv6 {'yes' if s.public_ipv6 else 'no'}"
+            )
             for p in s.ports.values():
-                print(f"port {PORT_NAMES[p.key]:10} link {p.connected!s:5} speed {p.speed_mbps}  errors {p.errors}  discards {p.discards}")
-            print(f"wan bytes {s.wan_rx_bytes is not None}  usage windows {sorted(k for k, v in s.wan_bytes.items() if v is not None)}")
-            print(f"clients {len(s.clients)} known, {s.connected_clients} online, {sum(c.blocked for c in s.clients.values())} blocked")
-            print(f"upnp {s.upnp_enabled}/{s.upnp_auto_clean}  guest wifi {s.guest_wifi.enabled} via {s.guest_wifi.radio_aliases}")
+                print(
+                    f"port {PORT_NAMES[p.key]:10} link {p.connected!s:5} speed {p.speed_mbps}  errors {p.errors}  discards {p.discards}"
+                )
+            print(
+                f"wan bytes {s.wan_rx_bytes is not None}  usage windows {sorted(k for k, v in s.wan_bytes.items() if v is not None)}"
+            )
+            print(
+                f"clients {len(s.clients)} known, {s.connected_clients} online, {sum(c.blocked for c in s.clients.values())} blocked"
+            )
+            print(
+                f"upnp {s.upnp_enabled}/{s.upnp_auto_clean}  guest wifi {s.guest_wifi.enabled} via {s.guest_wifi.radio_aliases}"
+            )
             print(f"firmware upgrading {s.firmware_upgrading}")
             return 0
         finally:

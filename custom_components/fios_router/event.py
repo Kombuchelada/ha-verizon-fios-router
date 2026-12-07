@@ -42,7 +42,12 @@ class NewDeviceEvent(FiosEntity, EventEntity):
             for client in state.new_clients:
                 self._trigger_event(
                     NEW_DEVICE,
-                    {"mac": client.mac, "hostname": client.name, "ip": client.ip, "connection": client.connection},
+                    {
+                        "mac": client.mac,
+                        "hostname": client.name,
+                        "ip": client.ip,
+                        "connection": client.connection,
+                    },
                 )
                 self.async_write_ha_state()  # one state change per device
             if state.new_clients:

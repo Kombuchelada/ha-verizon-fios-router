@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import copy
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
-
 from homeassistant.const import STATE_HOME, STATE_NOT_HOME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
 from . import tick
 from .fake_router import FakeRouter
@@ -24,7 +23,14 @@ def _tracker_id(hass: HomeAssistant, mac: str) -> str:
 def _join(router: FakeRouter, mac: str, name: str) -> None:
     devices = router.data["/CRSP/getDeviceDetails"]["deviceList"]
     new = copy.deepcopy(devices[0])
-    new.update(mac=mac, hostName=name, deviceName=name, status=1, ipv4Address="192.168.1.99", connectionType=8)
+    new.update(
+        mac=mac,
+        hostName=name,
+        deviceName=name,
+        status=1,
+        ipv4Address="192.168.1.99",
+        connectionType=8,
+    )
     devices.append(new)
 
 
@@ -38,17 +44,24 @@ class _Announcements:
         return [
             e.data["new_state"].attributes["mac"]
             for e in self._events
-            if e.data["entity_id"] == "event.fios_router_new_device" and "mac" in e.data["new_state"].attributes
+            if e.data["entity_id"] == "event.fios_router_new_device"
+            and "mac" in e.data["new_state"].attributes
         ]
 
 
-async def test_a_tracker_per_client_disabled_by_default(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+async def test_a_tracker_per_client_disabled_by_default(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
     entity_id = _tracker_id(hass, ONLINE_MAC)
     assert entity_id is not None
-    assert er.async_get(hass).async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert (
+        er.async_get(hass).async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    )
 
 
-async def test_tracker_follows_router_status(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_tracker_follows_router_status(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     registry = er.async_get(hass)
     entity_id = _tracker_id(hass, ONLINE_MAC)
     registry.async_update_entity(entity_id, disabled_by=None)
@@ -91,7 +104,9 @@ async def test_new_mac_fires_once_and_gets_a_tracker(
     assert _tracker_id(hass, NEW_MAC) is not None
 
 
-async def test_two_new_macs_fire_two_events(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_two_new_macs_fire_two_events(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     announced = _Announcements(hass)
     _join(router, NEW_MAC, "a")
     _join(router, "02:00:00:00:AA:02", "b")

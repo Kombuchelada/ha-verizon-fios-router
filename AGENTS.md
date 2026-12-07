@@ -8,9 +8,14 @@ Run these before every push. CI (`.github/workflows/`) is the full list: when it
 
 ```sh
 python3.14 -m venv .venv
-.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pip install -r requirements_test.txt -r requirements_lint.txt
 .venv/bin/pytest
+.venv/bin/ruff check .
+.venv/bin/ruff format --check .
+actionlint
 ```
+
+Ruff settings are in `pyproject.toml`, and `requirements_lint.txt` pins the version CI uses; `ruff format .` fixes formatting. [actionlint](https://github.com/rhysd/actionlint) checks `.github/workflows/`; CI pins its version in `lint.yml`.
 
 CI also runs the suite on the oldest supported Home Assistant. Run it when you touch Home Assistant APIs, then go back to the pinned release:
 
@@ -26,7 +31,7 @@ Hassfest, as CI runs it (needs Docker):
 docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest
 ```
 
-HACS validation runs only in CI. Lint, format and release commands come with [#4](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/4) ([PR #10](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/10)); until it merges, match the surrounding code.
+HACS validation runs only in CI.
 
 ## The router belongs to the maintainer
 
@@ -60,7 +65,7 @@ grep -rlE "\"($drop)\"" tests/fixtures
 
 - Each safety and privacy claim in the README gets a test. A change to a claim or its test changes the other in the same PR.
 - `docs/API.md` records the router's behavior as observed. Add what you learn about the API there.
-- GitHub Pages builds the project site from `docs/`. `docs/adr/` and `docs/HOW_IT_WAS_BUILT.md` are read on GitHub: [#8](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/8) adds a `docs/_config.yml` that excludes them from the site. A page the site renders must not link out of `docs/` relatively, because that 404s on the site: link to code and other repo files with a full `https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/...` URL, and to other files in `docs/` relatively. A new file in `docs/` that shouldn't be on the site goes on that exclude list.
+- GitHub Pages builds the project site from `docs/`. `docs/adr/` and `docs/HOW_IT_WAS_BUILT.md` are read on GitHub: `docs/_config.yml` excludes them from the site. A page the site renders must not link out of `docs/` relatively, because that 404s on the site: link to code and other repo files with a full `https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/...` URL, and to other files in `docs/` relatively. A new file in `docs/` that shouldn't be on the site goes on that exclude list.
 - Verizon and Fios appear only to describe compatibility.
 
 ## Commits, PRs and releases
@@ -68,5 +73,6 @@ grep -rlE "\"($drop)\"" tests/fixtures
 - Branch from `main`. Changes reach `main` through PRs, and the maintainer merges them.
 - A commit subject and a PR title start with the area they change, then a short summary: `Docs: …`, `Tests: …`, `CI: …`, `Pages: …`. The body says what changed and why, and ends with a `Co-Authored-By:` trailer for the agent.
 - A PR body says what changed, how it was tested (commands and results), and what couldn't be tested without the router. It ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- Never tag or publish a release; the maintainer does.
+- A change users would notice adds a line under `## [Unreleased]` in `CHANGELOG.md`; release notes come from there.
+- Releases follow [docs/RELEASING.md](docs/RELEASING.md): a PR bumps the version and the changelog, and pushing a `v<version>` tag publishes. Never push a tag unless the maintainer asks: the tag is what publishes.
 - Writing a spec issue: give it the shape in [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md#1-a-spec-written-as-an-issue).

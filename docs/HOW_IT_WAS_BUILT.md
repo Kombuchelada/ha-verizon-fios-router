@@ -14,7 +14,7 @@ v0.1.0 landed as a single commit, so the history doesn't show the decisions behi
 
   The README's [What it never calls](https://github.com/Kombuchelada/ha-verizon-fios-router#what-it-never-calls) is the public list.
 - **Scope.** Which routers to support, and which requests to take on. The CR1000A and CR1000B speak a different API, so the README points their owners to another project instead of half-supporting them. Requests such as extender support ([#2](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/2)) and a proposed merge with that project ([#1](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/1)) are the maintainer's call, and specs mark them out of scope.
-- **Merges and releases.** Changes reach `main` through pull requests, and the maintainer merges them. v0.1.0 was tagged and released by hand.
+- **Merges and releases.** Changes reach `main` through pull requests, and the maintainer merges them. v0.1.0 was tagged and released by hand; later releases come from a pushed tag ([RELEASING.md](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/docs/RELEASING.md)), which only the maintainer pushes.
 - **The rules.** [AGENTS.md](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/AGENTS.md), and the design records, which keep an agent from undoing a deliberate choice.
 
 ## The loop
@@ -48,7 +48,7 @@ A fixer agent takes the findings that are in scope. Findings that would change t
 
 ### 4. CI as the guardrail
 
-Every push runs the suite on two Home Assistant releases: the pinned one and the oldest the integration supports, `2026.8.0` ([`tests.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/tests.yml)). Hassfest and HACS validation run on every push and weekly ([`validate.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/validate.yml)).
+Every push runs the suite on two Home Assistant releases: the pinned one and the oldest the integration supports, `2026.8.0` ([`tests.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/tests.yml)). Hassfest and HACS validation run on every push and weekly ([`validate.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/validate.yml)), and ruff and actionlint check the code and the workflows ([`lint.yml`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/.github/workflows/lint.yml)).
 
 ### 5. Evidence in every PR
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
 import logging
 from typing import Any
@@ -70,7 +71,11 @@ class FiosClient:
     # --- session ---------------------------------------------------------------
 
     async def _raw(
-        self, path: str, body: Any = None, headers: dict[str, str] | None = None, method: str = "POST"
+        self,
+        path: str,
+        body: Any = None,
+        headers: dict[str, str] | None = None,
+        method: str = "POST",
     ) -> tuple[int, str, Any]:
         hdrs = {"Content-Type": "application/json"}
         if self._xsrf:
@@ -115,10 +120,8 @@ class FiosClient:
         async with self._lock:
             if not self._xsrf:
                 return
-            try:
+            with contextlib.suppress(FiosConnectionError):
                 await self._raw("/CRSP/logout")
-            except FiosConnectionError:
-                pass
             self._xsrf = None
 
     @property
@@ -198,7 +201,9 @@ class FiosClient:
     # --- writes ----------------------------------------------------------------
 
     async def set_upnp(self, enabled: bool, auto_clean: bool) -> None:
-        await self.call("/CRSP/updateUpnpConfig", {"enabled": enabled, "autoCleanEnabled": auto_clean})
+        await self.call(
+            "/CRSP/updateUpnpConfig", {"enabled": enabled, "autoCleanEnabled": auto_clean}
+        )
 
     async def set_guest_wifi(self, enabled: bool, radio_aliases: list[str]) -> None:
         # A partial update: only the bands and the field changed.
@@ -221,5 +226,5 @@ class FiosClient:
 def _failed_count(text: str) -> str:
     try:
         return f"failedCount={json.loads(text).get('failedCount')}"
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         return "no detail"
