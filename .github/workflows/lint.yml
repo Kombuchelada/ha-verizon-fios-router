@@ -13,8 +13,8 @@ jobs:
     name: Python lint and format (ruff)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
@@ -35,7 +35,7 @@ jobs:
       ACTIONLINT_VERSION: 1.7.12
       ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install actionlint ${{ env.ACTIONLINT_VERSION }}
         run: |
           archive="$RUNNER_TEMP/actionlint.tar.gz"
