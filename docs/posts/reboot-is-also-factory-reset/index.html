@@ -91,8 +91,9 @@
           My Home Assistant integration for the Verizon Fios CHR30A router has a Reboot button.
           Behind it is one request: <code>POST /CRSP/updateRouterDetails</code> with the body
           <code>{"action": 0}</code>. Change that 0 to a 1 and the same endpoint restores the
-          router to factory defaults. This is about the one line of code that makes sure Home
-          Assistant can only ever send the 0, and the test that proves the line does its job.
+          router to factory defaults. This is about the guard that makes sure Home Assistant can
+          only ever send the 0, the test that proves it does its job, and the holes an agent found
+          in the first version while drafting this post.
         </p>
 
         <ul>
@@ -102,7 +103,7 @@
           <li><strong>The risk:</strong> a reset wipes the Wi-Fi networks, passwords and settings
             of the router that runs the house, and nothing in Home Assistant can undo it.</li>
           <li><strong>The guard:</strong> the client's one request function refuses any other body
-            on that path, before it logs in or sends anything.</li>
+            on that path, however the path is spelled, before it logs in or sends anything.</li>
           <li><strong>The proof:</strong> a test sends <code>{"action": 1}</code> and expects a
             refusal. With the guard removed, it fails.</li>
         </ul>
@@ -135,34 +136,38 @@
           offline.
         </p>
 
-        <h2 id="four-writes">Four writes, decided up front</h2>
+        <h2 id="four-writes">Four writes</h2>
         <p>
           I build this integration by directing AI coding agents
           (<a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/docs/HOW_IT_WAS_BUILT.md">how it's built</a>).
-          Agents write the code, the tests and the docs. What the integration may do to my router
-          is my call, and I kept it small: exactly four writes, each the same request the admin
-          page sends. Guest Wi-Fi on or off, UPnP on or off, one device's internet block, and
-          reboot. Polling only reads.
+          Agents write the code, the tests and the docs. The agent that built the first version
+          also chose how much the integration may do to my router, and kept it small: exactly four
+          writes, each the same request the admin page sends. Guest Wi-Fi on or off, UPnP on or
+          off, one device's internet block, and reboot. Polling only reads. I shipped it that way.
         </p>
         <p>
           The <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/docs/adr/0004-factory-reset-unreachable.md">design record</a>
-          for this weighs two other options. Leaving reboot out would have removed the endpoint
+          for this, written after the first release, lists two other options. Leaving reboot out would have removed the endpoint
           from the client, at the cost of a feature. A general "update a router setting" method
           would have put every setting in the API one argument away. Keeping the reboot meant
           fencing off the reset on the same path.
         </p>
 
-        <h2 id="guard">One line, in the path every request takes</h2>
+        <h2 id="guard">A guard in the path every request takes</h2>
         <p>
           Every authenticated read and write goes through one method, <code>FiosClient.call()</code> in
           <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/custom_components/fios_router/api.py"><code>api.py</code></a>.
-          Its first line is the guard:
+          Its first lines are the guard:
         </p>
         <pre><code>REBOOT_PATH = "/CRSP/updateRouterDetails"
+REBOOT_BODY = json.dumps({"action": 0})
+PLAIN_PATH = re.compile(r"(?:/[A-Za-z0-9:]+)+")
 
 async def call(self, path: str, body: Any = None) -&gt; Any:
-    if path == REBOOT_PATH and body != {"action": 0}:
-        raise ValueError(f"refusing {path} with {body}: only action 0 is a reboot")
+    if not PLAIN_PATH.fullmatch(path):
+        raise ValueError(f"refusing {path!r}: not a plain API path")
+    if path.casefold() == REBOOT_PATH.casefold() and json.dumps(body) != REBOOT_BODY:
+        raise ValueError(f"refusing {path} with {body!r}: only action 0 is a reboot")
     async with self._lock:
         ...  # log in if needed, then send
 
@@ -200,8 +205,8 @@ async def reboot(self) -&gt; None:
 
             <rect class="box" x="20" y="200" width="600" height="120" rx="10"/>
             <text class="strong" x="320" y="238">FiosClient.call(): the guard</text>
-            <text class="mono" x="320" y="270">path == REBOOT_PATH and</text>
-            <text class="mono" x="320" y="300">body != {"action": 0} ?</text>
+            <text class="mono" x="320" y="270">reboot path, any spelling, and</text>
+            <text class="mono" x="320" y="300">body bytes != {"action": 0} ?</text>
 
             <line class="flow" x1="160" y1="320" x2="160" y2="396" marker-end="url(#arrow)"/>
             <text class="label" x="176" y="366">no: send</text>
@@ -228,7 +233,8 @@ async def reboot(self) -&gt; None:
           and it calls <code>client.reboot()</code> with no arguments. The integration registers
           no service, and no entity takes a body from the user. The button treats a dropped
           connection as success, because the router may go down before it answers, and turns any
-          other refusal into an error you can see.
+          other refusal into an error you can see. That part is tested against the fake router
+          only: I haven't pressed Reboot from Home Assistant on my own router.
         </p>
 
         <h2 id="fake-router">The fake router agrees</h2>
@@ -252,11 +258,22 @@ async def reboot(self) -&gt; None:
         <p>
           In <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/test_controls.py"><code>tests/test_controls.py</code></a>:
         </p>
-        <pre><code>async def test_client_refuses_any_other_router_details_body(
-    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+        <pre><code>@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/CRSP/updateRouterDetails", {"action": 1}),  # factory reset
+        ("/CRSP/updateRouterDetails", {"action": 2}),  # factory reset, keeping the admin password
+        ("/CRSP/updateRouterDetails", {"action": False}),  # == 0 in Python, sent as false
+        ("/CRSP/updateRouterDetails/", {"action": 1}),
+        ("/crsp/updaterouterdetails", {"action": 1}),
+        ...  # 12 rows in all
+    ],
+)
+async def test_client_refuses_any_other_router_details_body(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter, path: str, body: object
 ) -&gt; None:
     with pytest.raises(ValueError):
-        await loaded.runtime_data.client.call("/CRSP/updateRouterDetails", {"action": 1})
+        await loaded.runtime_data.client.call(path, body)
     assert _writes(router) == []</code></pre>
         <p>
           Two more sit next to it. <code>test_reboot_sends_only_a_reboot</code> presses the button
@@ -266,8 +283,9 @@ async def reboot(self) -&gt; None:
         </p>
         <p>
           A test for a guard is only worth something if it fails without the guard. So while
-          drafting this post, the agent turned the condition off (<code>if False and …</code>), ran
-          the control tests, and put it back. One test failed, this one:
+          drafting this post, the agent turned the first version's condition off
+          (<code>if False and …</code>), ran the control tests, and put it back. At the time the
+          test had one row, <code>{"action": 1}</code>, and it failed:
         </p>
         <pre><code>FAILED tests/test_controls.py::test_client_refuses_any_other_router_details_body
   custom_components.fios_router.api.FiosApiError: /CRSP/updateRouterDetails -&gt; 500: 500 Internal Server Error
@@ -275,7 +293,7 @@ async def reboot(self) -&gt; None:
         <p>
           Read the error. Without the guard, the <code>{"action": 1}</code> request went out and
           reached the router. The fake router's assertion was the only thing that stopped it, and
-          a real router has no such assertion. With the guard back, all nine control tests pass.
+          a real router has no such assertion. With the guard back, all nine control tests passed.
         </p>
         <p>
           Breaking a guard on purpose and watching its test go red is a standing rule for the
@@ -283,10 +301,34 @@ async def reboot(self) -&gt; None:
           checked.
         </p>
 
+        <h2 id="holes">Then the agent found holes in it</h2>
+        <p>
+          The first version of the guard was one line:
+          <code>if path == REBOOT_PATH and body != {"action": 0}</code>. Reading it for this post,
+          the agent asked what else gets past it, and found two gaps:
+        </p>
+        <ul>
+          <li><strong>Python equality isn't the wire.</strong> <code>False == 0</code> and
+            <code>0.0 == 0</code> in Python, so <code>{"action": False}</code> passed the check and
+            would have gone out as <code>{"action": false}</code>.</li>
+          <li><strong>One spelling of the path.</strong> The check compared the exact string, so a
+            trailing <code>/</code>, a query string, <code>//</code>, <code>./</code>, a
+            percent-escape or a different case skipped it entirely.</li>
+        </ul>
+        <p>
+          Nothing in the integration sends any of these, and nobody has checked whether the router
+          would read one as a reset. Nobody should have to. The fix
+          (<a href="https://github.com/Kombuchelada/ha-verizon-fios-router/pull/15">#15</a>)
+          compares the JSON bytes with <code>{"action": 0}</code>, and refuses any path that isn't
+          plain segments before comparing it without case. The test gained nine rows, one per
+          bypass. All nine failed on the old guard and pass on the new one.
+        </p>
+
         <h2 id="who-did-what">Who did what</h2>
         <p>
-          I own the router: only I run anything against it, and agents never contact it. I set
-          the limits, four writes and no reset, and I merge. Agents
+          I own the router: only I run anything against it, and agents never contact it. I merge
+          and release. The limits, four writes and no reset, came from the agent that built the
+          first version, and I shipped them. Agents
           (<a href="https://claude.com/claude-code">Claude Code</a>) write the client, the fake
           router, the tests and the design records, and an agent drafted this post from them. Each
           piece of work starts as a GitHub issue with acceptance criteria and testing decisions;
@@ -295,8 +337,7 @@ async def reboot(self) -&gt; None:
         </p>
         <p>
           The design record is there so that a later agent, or a later me, doesn't tidy the guard
-          away. It says what was decided, what else was considered, and which test breaks if you
-          undo it.
+          away. It says what was decided, the alternatives, and which test breaks if you undo it.
         </p>
 
         <h2 id="limits">What the guard doesn't do</h2>
@@ -313,7 +354,9 @@ async def reboot(self) -&gt; None:
           Look for the endpoint that shares a path with something destructive. Put the check in
           the one function every request goes through, not in the friendly method that already
           does the right thing. Make your test fake agree with it. Then break the guard once, on
-          purpose, and watch the test fail.
+          purpose, and watch the test fail. Then try to get past it without breaking it: compare
+          what goes on the wire, not what your language calls equal, and every spelling of the
+          path, not just the one you wrote.
         </p>
 
         <h2 id="links">Links</h2>
