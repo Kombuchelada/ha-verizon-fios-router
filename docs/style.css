@@ -1,0 +1,407 @@
+/* Site stylesheet, shared by every page. A top-level page links it as "style.css",
+   a post at posts/<slug>/index.html as "../../style.css"; Markdown pages get it from
+   _layouts/default.html.
+   Meaning never rides on hue alone: links are underlined, statuses are spelled out,
+   and emphasis is weight or a solid/empty shape. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --bg-soft: #f4f5f7;
+  --text: #15171c;
+  --muted: #4a4f5b;
+  --border: #d6d9e0;
+  --link: #0a4fc2;
+  --code-bg: #eef0f4;
+  --button-bg: #15171c;
+  --button-text: #ffffff;
+  --icon-tile: transparent;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --width: 66rem;
+  --measure: 44rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --bg-soft: #1a1d23;
+    --text: #eef0f4;
+    --muted: #b8bdc9;
+    --border: #363b46;
+    --link: #9cc0ff;
+    --code-bg: #20242c;
+    --button-bg: #eef0f4;
+    --button-text: #111317;
+    /* The router icon has dark antennas: give it a light tile on a dark page. */
+    --icon-tile: #eef0f4;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 1rem;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 0.5em;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 5vw, 2.8rem);
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: clamp(1.45rem, 3.5vw, 1.9rem);
+  margin-top: 2.4em;
+}
+
+h3 {
+  font-size: 1.12rem;
+  margin-top: 1.6em;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--code-bg);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.85rem;
+  overflow-wrap: normal;
+}
+
+.wrap {
+  max-width: var(--width);
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 10;
+  background: var(--bg);
+  padding: 0.5rem 1rem;
+}
+
+/* Header and footer: the same markup on every page. */
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 9px;
+  background: var(--icon-tile);
+}
+
+.site-header nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-header nav a {
+  color: var(--text);
+}
+
+.site-footer {
+  margin-top: 4rem;
+  padding: 2rem 0 3rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.site-footer p {
+  max-width: var(--measure);
+}
+
+.site-footer a {
+  color: inherit;
+}
+
+/* Home page */
+
+.hero {
+  padding: 3rem 0 0.5rem;
+}
+
+/* The hero is one column until it holds screenshots (.hero-shots), then two on wide screens. */
+.hero-grid {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .hero-grid:has(.hero-shots) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.hero-shots {
+  display: grid;
+  gap: 1rem;
+}
+
+.hero-shots figure {
+  margin: 0;
+}
+
+.hero-shots img {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.hero-shots figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.lead {
+  font-size: 1.18rem;
+  color: var(--muted);
+  max-width: 40rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.75rem 0 1rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.65rem 1.25rem;
+  border: 2px solid var(--button-bg);
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.primary {
+  background: var(--button-bg);
+  color: var(--button-text);
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cards li {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  background: var(--bg-soft);
+}
+
+.cards h3 {
+  margin-top: 0;
+}
+
+.cards p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.faq h3 {
+  margin-top: 1.5em;
+  margin-bottom: 0.3em;
+}
+
+.faq p {
+  margin-top: 0;
+}
+
+/* Prose: long-form text, such as a section of the home page, a Markdown page or a post
+   (<article class="wrap prose">). */
+
+.prose > * {
+  max-width: var(--measure);
+}
+
+.prose > .table-scroll,
+.prose > table,
+.prose > pre,
+.prose > .highlighter-rouge,
+.prose > figure {
+  max-width: 100%;
+}
+
+.prose p,
+.prose li {
+  overflow-wrap: break-word;
+}
+
+.prose li + li {
+  margin-top: 0.4em;
+}
+
+.prose blockquote {
+  margin: 1.5em 0;
+  padding: 0.2em 0 0.2em 1.2em;
+  border-left: 4px solid var(--border);
+  color: var(--muted);
+}
+
+.prose figure {
+  margin: 2em 0;
+}
+
+.prose figcaption {
+  max-width: var(--measure);
+  margin-top: 0.5em;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.prose .byline {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+article.prose > h1 {
+  margin-top: 1.5em;
+}
+
+/* Tables scroll inside themselves, never the page. A hand-written page wraps them in
+   .table-scroll; Markdown tables, which can't be wrapped, scroll as blocks. */
+.table-scroll,
+.prose > table {
+  overflow-x: auto;
+}
+
+.prose > table {
+  display: block;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  border-bottom-width: 2px;
+}
+
+@media (max-width: 520px) {
+  body {
+    font-size: 16px;
+  }
+
+  .hero {
+    padding-top: 2rem;
+  }
+}

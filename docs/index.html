@@ -1,61 +1,310 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verizon Fios Router CHR30A integration for Home Assistant — HACS</title>
-<meta name="description" content="Home Assistant custom integration for the Verizon Fios router CHR30A. WAN status, public IP, port speeds and errors, throughput, data usage, connected devices, guest Wi-Fi, UPnP, device block and reboot. Local polling, installable with HACS.">
-<link rel="canonical" href="https://kombuchelada.github.io/ha-verizon-fios-router/">
-<meta property="og:title" content="Verizon Fios Router for Home Assistant">
-<meta property="og:description" content="Monitor and control a Verizon Fios router (CHR30A) from Home Assistant. Local, no cloud, HACS-installable.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://kombuchelada.github.io/ha-verizon-fios-router/">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareSourceCode",
-  "name": "Verizon Fios Router for Home Assistant",
-  "description": "Home Assistant custom integration for Verizon Fios routers (CHR30A tested), installable with HACS.",
-  "codeRepository": "https://github.com/Kombuchelada/ha-verizon-fios-router",
-  "programmingLanguage": "Python",
-  "license": "https://opensource.org/licenses/MIT",
-  "keywords": "Home Assistant, Verizon Fios, Fios router, CHR30A, HACS, router integration"
-}
-</script>
-<style>
-  body { font: 17px/1.55 system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem; color: #1d1d1f; }
-  h1 { font-size: 1.9rem; line-height: 1.2; margin-bottom: .3rem; }
-  .sub { color: #555; margin-top: 0; }
-  a { color: #0b62c4; }
-  code { background: #f2f2f4; padding: .1em .35em; border-radius: 4px; }
-  .cta { display: inline-block; margin: 1rem 0; padding: .6rem 1.1rem; background: #1d1d1f; color: #fff; border-radius: 8px; text-decoration: none; }
-  @media (prefers-color-scheme: dark) {
-    body { background: #111; color: #eee; } .sub { color: #aaa; } a { color: #6ab0ff; }
-    code { background: #222; } .cta { background: #eee; color: #111; }
-  }
-</style>
-</head>
-<body>
-<h1>Verizon Fios Router for Home Assistant</h1>
-<p class="sub">A HACS custom integration for the Verizon Fios CHR30A router. For the CR1000A, see <a href="https://github.com/skircr115/ha-verizonFiOS">skircr115/ha-verizonFiOS</a>.</p>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verizon Fios Router CHR30A integration for Home Assistant — HACS</title>
+    <meta name="description" content="Home Assistant custom integration for the Verizon Fios router CHR30A. WAN status, public IP, port speeds and errors, throughput, data usage, connected devices, guest Wi-Fi, UPnP, device block and reboot. Local polling, installable with HACS.">
+    <link rel="canonical" href="https://kombuchelada.github.io/ha-verizon-fios-router/">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="images/icon.png">
+    <link rel="apple-touch-icon" href="images/icon.png">
+    <link rel="stylesheet" href="style.css">
 
-<p>Verizon's Fios routers have no SNMP, SSH or public API. This integration reads the router through the same local JSON API its admin web page uses, and brings it into Home Assistant:</p>
-<ul>
-  <li>WAN up/down, public IPv4 and IPv6</li>
-  <li>Per-port link, negotiated speed, error and discard counters</li>
-  <li>WAN download/upload throughput and hourly/daily data usage</li>
-  <li>Active devices, a <code>new_device</code> event when an unknown MAC joins, and per-device trackers</li>
-  <li>Switches for guest Wi-Fi, UPnP and per-device internet block; a reboot button</li>
-  <li>Last boot, firmware version and firmware-upgrade-in-progress</li>
-</ul>
-<p>Local polling only: no cloud and no Verizon account. It never calls the router's factory-reset, firmware or backup endpoints.</p>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Verizon Fios Router for Home Assistant">
+    <meta property="og:title" content="Verizon Fios Router for Home Assistant">
+    <meta property="og:description" content="Monitor and control a Verizon Fios router (CHR30A) from Home Assistant. Local, no cloud, HACS-installable.">
+    <meta property="og:url" content="https://kombuchelada.github.io/ha-verizon-fios-router/">
+    <meta property="og:image" content="https://kombuchelada.github.io/ha-verizon-fios-router/images/social-preview.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="Router icon and the title Verizon Fios Router for Home Assistant, tagged CHR30A, Local polling, No cloud and No Verizon account">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Verizon Fios Router for Home Assistant">
+    <meta name="twitter:description" content="Monitor and control a Verizon Fios router (CHR30A) from Home Assistant. Local, no cloud, HACS-installable.">
+    <meta name="twitter:image" content="https://kombuchelada.github.io/ha-verizon-fios-router/images/social-preview.png">
+    <meta name="twitter:image:alt" content="Router icon and the title Verizon Fios Router for Home Assistant, tagged CHR30A, Local polling, No cloud and No Verizon account">
 
-<p><a class="cta" href="https://github.com/Kombuchelada/ha-verizon-fios-router">Install and documentation on GitHub</a></p>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Verizon Fios Router for Home Assistant",
+        "description": "Home Assistant custom integration for Verizon Fios routers (CHR30A tested), installable with HACS.",
+        "url": "https://kombuchelada.github.io/ha-verizon-fios-router/",
+        "codeRepository": "https://github.com/Kombuchelada/ha-verizon-fios-router",
+        "programmingLanguage": "Python",
+        "runtimePlatform": "Home Assistant 2026.8 or newer",
+        "license": "https://opensource.org/licenses/MIT",
+        "image": "https://kombuchelada.github.io/ha-verizon-fios-router/images/social-preview.png",
+        "author": {
+          "@type": "Person",
+          "name": "Kombuchelada",
+          "url": "https://github.com/Kombuchelada"
+        },
+        "keywords": "Home Assistant, Verizon Fios, Fios router, CHR30A, HACS, router integration"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Which Verizon Fios routers does it work with?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It is tested on the Verizon Wi-Fi Access Point CHR30A, used as the main router, on firmware 4.1.7.8822. To check another router, open https://<router-ip>/CRSP/open/getLoginToken in a browser: a 405 Method Not Allowed means it speaks the API this integration needs, and a 404 means it doesn't. Other models that pass that check may work, but the port entities assume the CHR30A's ports (WAN, 10G LAN, 2.5G LAN1, 2.5G LAN2). The Fios Router G3100, G1100 and older are untested."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it support the Verizon CR1000A or CR1000B?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The CR1000A and CR1000B use a different, .cgi-based admin API. For the CR1000A, use skircr115/ha-verizonFiOS."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it need the cloud or a Verizon account?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Home Assistant polls the router directly over your local network, through the same JSON API the router's own admin page uses. It logs in with the router's admin password, which is printed on the router's label unless you changed it, not your Verizon account password."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What can it change on my router, and what does it never touch?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It writes exactly four things, each the same request the router's admin page makes: guest Wi-Fi on or off, UPnP on or off, one device's internet block or allow, and reboot. The router's reboot endpoint, updateRouterDetails, is also its factory reset (action 1 and 2), so the client refuses any body on that path other than the reboot, {\"action\": 0}, and a test pins it. It never calls factory reset, firmware upload or upgrade, backup or restore, Wi-Fi radio or password changes, port forwarding, or DNS and DHCP settings."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I install it with HACS?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In HACS, open Custom repositories and add https://github.com/Kombuchelada/ha-verizon-fios-router with type Integration. Download Verizon Fios Router, restart Home Assistant, then add it under Settings, Devices & services. It needs Home Assistant 2026.8.0 or newer."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <!-- Shared header: the same on every page. In a post at posts/<slug>/index.html, prefix
+         the relative links (./, images/, API.html) with ../../ . -->
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="./">
+          <img src="images/icon.png" width="40" height="40" alt="">
+          <span>Fios Router for Home Assistant</span>
+        </a>
+        <nav aria-label="Site">
+          <ul>
+            <li><a href="./#features">Features</a></li>
+            <li><a href="./#install">Install</a></li>
+            <li><a href="./#faq">FAQ</a></li>
+            <li><a href="API.html">API notes</a></li>
+            <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router">GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
 
-<p>Install with HACS: add <code>https://github.com/Kombuchelada/ha-verizon-fios-router</code> as a custom repository (type Integration), download <b>Verizon Fios Router</b>, restart, then add it under Settings → Devices &amp; services. Requires Home Assistant 2026.8 or newer.</p>
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-text">
+            <h1>Verizon Fios router integration for Home Assistant</h1>
+            <p class="lead">
+              Bring a Verizon Fios CHR30A router into Home Assistant: WAN status, public IP, port
+              speeds and errors, throughput, data usage and connected devices, plus guest Wi-Fi,
+              UPnP, per-device internet block and reboot. Local polling, no cloud, no Verizon
+              account, and it installs with HACS.
+            </p>
+            <p class="actions">
+              <a class="button primary" href="#install">Install with HACS</a>
+              <a class="button" href="https://github.com/Kombuchelada/ha-verizon-fios-router">View on GitHub</a>
+            </p>
+            <p class="meta">Free and open source (MIT) · Home Assistant 2026.8 or newer · Tested on the CHR30A</p>
+          </div>
+          <!-- Screenshots go here, as <div class="hero-shots"> with one <figure> each. -->
+        </div>
+      </section>
 
-<p>Protocol notes for the router's <code>/CRSP</code> API: <a href="API.html">API reference</a>.</p>
+      <section class="wrap prose" aria-labelledby="why">
+        <h2 id="why">Why it exists</h2>
+        <p>
+          Verizon's Fios routers have no SNMP, no SSH and no public API, so out of the box Home
+          Assistant can't see them. This integration reads the router through the same local JSON
+          API its own admin web page uses (documented in the <a href="API.html">API notes</a>), and
+          turns it into one Home Assistant device, <strong>Fios router</strong>, with sensors,
+          switches, a button, an event and device trackers.
+        </p>
+      </section>
 
-<p><small>An independent project, not affiliated with or endorsed by Verizon. &ldquo;Verizon&rdquo; and &ldquo;Fios&rdquo; are trademarks of their owner, used only to describe compatibility. MIT licensed.</small></p>
-</body>
+      <section class="wrap" aria-labelledby="features">
+        <h2 id="features">Features</h2>
+        <ul class="cards">
+          <li>
+            <h3>Internet status</h3>
+            <p>WAN up or down, public IPv4 and IPv6 (with the delegated prefix), last boot and
+              firmware version.</p>
+          </li>
+          <li>
+            <h3>Ports</h3>
+            <p>Link state, negotiated speed, errors and discards for the WAN, 10G LAN and both
+              2.5G LAN ports. Speed reads 0 when unplugged, so drops show in history.</p>
+          </li>
+          <li>
+            <h3>Throughput and usage</h3>
+            <p>WAN download and upload in Mbit/s, and data downloaded and uploaded over the last
+              hour and the last day.</p>
+          </li>
+          <li>
+            <h3>Connected devices</h3>
+            <p>An active device count, a <code>new_device</code> event the first time an unknown
+              MAC joins, and a device tracker per client.</p>
+          </li>
+          <li>
+            <h3>Controls</h3>
+            <p>Guest Wi-Fi and UPnP switches, an internet access switch per device (the router's
+              Block), and a reboot button. Factory reset is unreachable:
+              <a href="#never-writes">what it never writes</a>.</p>
+          </li>
+          <li>
+            <h3>Firmware watch</h3>
+            <p>Verizon pushes firmware without asking. <strong>Firmware</strong>,
+              <strong>Firmware upgrading</strong> and <strong>Last boot</strong> together show when
+              it happened.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="wrap prose" aria-labelledby="hardware">
+        <h2 id="hardware">Supported routers</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Model</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Verizon Wi-Fi Access Point CHR30A (as the main router), firmware 4.1.7.8822</td>
+                <td><strong>Tested</strong>, used daily</td>
+              </tr>
+              <tr>
+                <td>Verizon Router CR1000A, CR1000B</td>
+                <td><strong>Not supported.</strong> A different, <code>.cgi</code>-based admin API. For the CR1000A, use <a href="https://github.com/skircr115/ha-verizonFiOS">skircr115/ha-verizonFiOS</a></td>
+              </tr>
+              <tr>
+                <td>Fios Router G3100, G1100 and older</td>
+                <td><strong>Unknown</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          To check a router, open <code>https://&lt;router-ip&gt;/CRSP/open/getLoginToken</code> in
+          a browser. <strong>405 Method Not Allowed</strong> means it speaks the API this integration
+          needs; <strong>404</strong> means it doesn't. If you try another model, please
+          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/issues/new?template=new_router_model.yml">report it</a>,
+          whether it works or not.
+        </p>
+      </section>
+
+      <section class="wrap prose" aria-labelledby="install">
+        <h2 id="install">Install</h2>
+        <h3>HACS</h3>
+        <ol>
+          <li>HACS → ⋮ → <strong>Custom repositories</strong>. Add
+            <code>https://github.com/Kombuchelada/ha-verizon-fios-router</code>, type
+            <strong>Integration</strong>.</li>
+          <li>Find <strong>Verizon Fios Router</strong> in HACS, download it, and restart Home
+            Assistant.</li>
+          <li><strong>Settings → Devices &amp; services → Add integration → Verizon Fios
+            Router</strong>. Enter the router's address (default <code>192.168.1.1</code>) and its
+            admin password, which is on its label unless you changed it.</li>
+        </ol>
+        <p>
+          Requires Home Assistant 2026.8.0 or newer. Manual install, options, troubleshooting and
+          security notes are in the
+          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router#installation">README</a>.
+        </p>
+      </section>
+
+      <section class="wrap prose" aria-labelledby="faq">
+        <h2 id="faq">FAQ</h2>
+        <div class="faq">
+          <h3>Which Verizon Fios routers does it work with?</h3>
+          <p>It is tested on the Verizon Wi-Fi Access Point CHR30A, used as the main router, on
+            firmware 4.1.7.8822. To check another router, open
+            <code>https://&lt;router-ip&gt;/CRSP/open/getLoginToken</code> in a browser: a
+            <strong>405 Method Not Allowed</strong> means it speaks the API this integration needs,
+            and a <strong>404</strong> means it doesn't. Other models that pass that check may work,
+            but the port entities assume the CHR30A's ports (WAN, 10G LAN, 2.5G LAN1, 2.5G LAN2).
+            The Fios Router G3100, G1100 and older are untested.</p>
+
+          <h3>Does it support the Verizon CR1000A or CR1000B?</h3>
+          <p>No. The CR1000A and CR1000B use a different, <code>.cgi</code>-based admin API. For the
+            CR1000A, use <a href="https://github.com/skircr115/ha-verizonFiOS">skircr115/ha-verizonFiOS</a>.</p>
+
+          <h3>Does it need the cloud or a Verizon account?</h3>
+          <p>No. Home Assistant polls the router directly over your local network, through the same
+            JSON API the router's own admin page uses. It logs in with the router's admin password,
+            which is printed on the router's label unless you changed it, not your Verizon account
+            password.</p>
+
+          <h3 id="never-writes">What can it change on my router, and what does it never touch?</h3>
+          <p>It writes exactly four things, each the same request the router's admin page makes:
+            guest Wi-Fi on or off, UPnP on or off, one device's internet block or allow, and reboot.
+            The router's reboot endpoint, <code>updateRouterDetails</code>, is also its factory
+            reset (<code>action</code> 1 and 2), so the client refuses any body on that path other
+            than the reboot, <code>{"action": 0}</code>, and a test pins it. It never calls factory
+            reset, firmware upload or upgrade, backup or restore, Wi-Fi radio or password changes,
+            port forwarding, or DNS and DHCP settings.</p>
+
+          <h3>How do I install it with HACS?</h3>
+          <p>In HACS, open <strong>Custom repositories</strong> and add
+            <code>https://github.com/Kombuchelada/ha-verizon-fios-router</code> with type
+            <strong>Integration</strong>. Download <strong>Verizon Fios Router</strong>, restart Home
+            Assistant, then add it under <strong>Settings → Devices &amp; services</strong>. It needs
+            Home Assistant 2026.8.0 or newer.</p>
+        </div>
+      </section>
+
+      <section class="wrap prose" aria-labelledby="links">
+        <h2 id="links">Links</h2>
+        <ul>
+          <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router">Source code and README on GitHub</a></li>
+          <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router/releases">Releases</a></li>
+          <li><a href="API.html">API notes</a>: the router's <code>/CRSP</code> JSON API, as observed on a CHR30A</li>
+          <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router/issues">Issues</a>, including <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/issues/new?template=new_router_model.yml">new router model reports</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Shared footer: the same on every page. -->
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          An independent project, not affiliated with or endorsed by Verizon. “Verizon” and “Fios”
+          are trademarks of their owner, used only to describe compatibility.
+        </p>
+        <p>
+          Released under the
+          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/LICENSE">MIT License</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
 </html>
