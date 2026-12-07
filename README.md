@@ -121,7 +121,7 @@ The tests run Home Assistant with the integration against an HTTPS fake router (
 
 ## How it's built
 
-This integration is built by directing AI coding agents (Claude Code): the maintainer sets the scope and the safety limits and tests on their own CHR30A, and agents write the code, tests and docs against the fake router. [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) shows the workflow with real issues, and [docs/adr/](docs/adr/README.md) records the design decisions, each with the test that pins it. Agents start from [AGENTS.md](AGENTS.md).
+This integration is built by directing AI coding agents (Claude Code): the maintainer decides what to take on, tests on their own CHR30A and ships, and agents write the code, tests and docs against the fake router. [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) shows the workflow with real issues, and [docs/adr/](docs/adr/README.md) records the design decisions, each with the test that pins it. Agents start from [AGENTS.md](AGENTS.md).
 
 ## License
 

@@ -14,11 +14,13 @@ The same API also uploads firmware, restores backups, and changes Wi-Fi radios a
 - **A guard in the path every read and write takes.** `FiosClient.call()` checks the request before it sends anything:
 
   ```python
-  if path == REBOOT_PATH and body != {"action": 0}:
-      raise ValueError(f"refusing {path} with {body}: only action 0 is a reboot")
+  if not PLAIN_PATH.fullmatch(path):
+      raise ValueError(f"refusing {path!r}: not a plain API path")
+  if path.casefold() == REBOOT_PATH.casefold() and json.dumps(body) != REBOOT_BODY:
+      raise ValueError(f"refusing {path} with {body!r}: only action 0 is a reboot")
   ```
 
-  A typo, a new helper or a future refactor that sends any other body to that path raises before a byte leaves Home Assistant.
+  A typo, a new helper or a future refactor that sends any other body to that path raises before a byte leaves Home Assistant. It compares the JSON bytes, because `False` and `0.0` equal `0` in Python but not on the wire, and it accepts only plain paths, so a trailing `/`, a query, dot segments, escapes or another case can't slip past. The first version compared with `==` on the exact path and missed all of those ([#14](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/14), fixed in [#15](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/15)).
 - **Polling only reads.** The coordinator calls read methods only.
 - **The fake router agrees, loosely.** Its handler for `updateRouterDetails` in [`tests/fake_router.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/fake_router.py) asserts the body is `{"action": 0}`. That assert runs inside the fake's aiohttp handler, so another body gets a 500, which the client raises as `FiosApiError`: a test that expects an error would still pass. The client's guard is what refuses other bodies, and `test_client_refuses_any_other_router_details_body` pins it (below).
 
@@ -38,7 +40,7 @@ The same API also uploads firmware, restores backups, and changes Wi-Fi radios a
 
 In [`tests/test_controls.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/tests/test_controls.py):
 
-- `test_client_refuses_any_other_router_details_body`: `call()` with `{"action": 1}` raises `ValueError`, and the fake router records no write. Removing the guard fails this test.
+- `test_client_refuses_any_other_router_details_body`: one row per body or path spelling that must be refused (`action` 1 and 2, `False`, `0.0`, an extra key, a trailing `/`, a query, `//`, dot segments, an escape, another case). Each raises `ValueError` and the fake router records no write. Removing the guard fails it.
 - `test_reboot_sends_only_a_reboot`: the button sends exactly `{"action": 0}`, once.
 - `test_polling_never_writes`: three polls, no write call.
 - `test_upnp_switch_round_trip`, `test_guest_wifi_with_son_writes_only_the_son_band`, `test_guest_wifi_without_son_writes_every_band` and `test_internet_access_switch_blocks_one_device`: each write's exact body.

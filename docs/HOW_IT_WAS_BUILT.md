@@ -1,13 +1,13 @@
 # How it was built
 
-This integration is built by directing AI coding agents. The maintainer decides what it does and doesn't do, sets the safety limits, tests it on their own Verizon CHR30A, and merges and releases. Agents ([Claude Code](https://claude.com/claude-code)) write the code, the tests, the docs, the specs and the pull requests. Commits carry a `Co-Authored-By: Claude` trailer, because that's how the work gets done.
+This integration is built by directing AI coding agents. The maintainer decides what to take on, tests it on their own Verizon CHR30A, and merges and releases. Agents ([Claude Code](https://claude.com/claude-code)) write the code, the tests, the docs, the specs and the pull requests, and the agent that built v0.1.0 also chose its safety limits. Commits carry a `Co-Authored-By: Claude` trailer, because that's how the work gets done.
 
 v0.1.0 landed as a single commit, so the history doesn't show the decisions behind it. The [design records](adr/README.md) do: each states a decision, the alternatives, and the test that pins it. This page shows how the work is organized, with links to the real issues.
 
 ## What the maintainer owns
 
 - **The router.** The integration is tested on the maintainer's CHR30A, firmware 4.1.7.8822, which it monitors every day. Only the maintainer runs anything against it, such as [`scripts/live_check.py`](https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/scripts/live_check.py), which checks a new firmware against the real router, and its `--dump`, which test fixtures are built from. Agents never contact the router. Their work runs against the fake router ([ADR 0006](adr/0006-https-fake-router.md)).
-- **The safety limits.** What the integration may do to a router that runs a household:
+- **What ships.** The safety limits below came from the agent that built v0.1.0, and the maintainer shipped them. The design records now keep a later agent from loosening one. What the integration may do to a router that runs a household:
   - one admin session and one login attempt, because the router locks out after failed logins ([ADR 0002](adr/0002-one-session-one-login-attempt.md));
   - four writes, with the factory reset unreachable even though it shares an endpoint with reboot ([ADR 0004](adr/0004-factory-reset-unreachable.md));
   - the Wi-Fi passphrase dropped at the parser, diagnostics redacted, fixtures scrubbed ([ADR 0005](adr/0005-secrets-stop-at-the-parser.md)).
@@ -63,8 +63,9 @@ The maintainer had an agent review a sibling project, [Glowbar](https://github.c
 | [#3](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/3) | Tests for `scrub.py`, `live_check.py`'s read-only claim and logout on shutdown, and coverage in CI | [#11](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/11) |
 | [#4](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/4) | Lint and format checks, workflow lint, and a tag-driven release workflow | [#10](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/10) |
 | [#5](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/5) | The design records, this page, and AGENTS.md | [#12](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/12) |
-| [#6](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/6) | Search visibility, generated screenshots, a social preview and a blog post on the project site | Split into issues [#7](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/7), [#8](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/8) and [#9](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/9) |
+| [#6](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/6) | Search visibility, generated screenshots, a social preview and a blog post on the project site | [#13](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/13), from issues [#7](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/7), [#8](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/8) and [#9](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/9) |
+| [#14](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/14) | Found while drafting the blog post: the reboot guard let `{"action": False}` and other spellings of the path through | [#15](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/15) |
 
 ## Why it works
 
-The spec and the PR are the record: anyone can read why a change was made, what it was checked against, and what was left open. Agents do the typing, the test-writing and the first reviews. The maintainer's time goes where agents can't go: deciding what's safe to send to a router that runs a household, and checking the result on the real one.
+The spec and the PR are the record: anyone can read why a change was made, what it was checked against, and what was left open. Agents do the typing, the test-writing and the first reviews. The maintainer's time goes where agents can't go: choosing what to take on, deciding what ships, and running it on the real router.
