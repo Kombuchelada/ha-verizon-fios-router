@@ -7,6 +7,8 @@ import ipaddress
 import json
 import pathlib
 import re
+import sys
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -14,19 +16,19 @@ import pytest
 from .fake_router import FIXTURES, PASSWORD, USER, FakeRouter
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "live_check.py"
-MAC = re.compile(r"^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}$")
+MAC_PATTERN = re.compile(r"^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}$")
 NAME_KEYS = {"hostName", "deviceName", "connectedVia", "ssid", "connectedSSID", "serialNumber"}
 
 
-def identifiers(node: Any, key: str = "") -> set[str]:
+def _identifiers(node: Any, key: str = "") -> set[str]:
     """Every address, MAC, name and serial in a fixture."""
     if isinstance(node, dict):
-        return set().union(*(identifiers(v, k) for k, v in node.items()))
+        return set().union(*(_identifiers(v, k) for k, v in node.items()))
     if isinstance(node, list):
-        return set().union(*(identifiers(v, key) for v in node))
+        return set().union(*(_identifiers(v, key) for v in node))
     if not isinstance(node, str) or not node:
         return set()
-    if key in NAME_KEYS or MAC.match(node):
+    if key in NAME_KEYS or MAC_PATTERN.match(node):
         return {node}
     try:
         ipaddress.ip_interface(node)
@@ -35,7 +37,9 @@ def identifiers(node: Any, key: str = "") -> set[str]:
     return {node}
 
 
-def load_live_check():
+def _load_live_check(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    # The script prepends the repo root to sys.path; keep that out of the rest of the session.
+    monkeypatch.setattr(sys, "path", [*sys.path])
     spec = importlib.util.spec_from_file_location("live_check", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -49,12 +53,12 @@ async def test_live_check_reads_only_and_prints_no_identifiers(
     monkeypatch.setenv("FIOS_USERNAME", USER)
     monkeypatch.setenv("FIOS_PASSWORD", PASSWORD)
 
-    assert await load_live_check().main(None) == 0
+    assert await _load_live_check(monkeypatch).main(None) == 0
 
     assert router.writes_seen() == []
     assert router.count("/CRSP/open/login") == 1
     assert router.sessions == {}  # logged out
     summary = capsys.readouterr().out
-    known = set().union(*(identifiers(json.loads(f.read_text())) for f in FIXTURES.glob("*.json")))
+    known = set().union(*(_identifiers(json.loads(f.read_text())) for f in FIXTURES.glob("*.json")))
     assert len(known) > 50  # the fixtures' MACs, addresses and names, not an empty set
     assert sorted(v for v in known if v in summary) == []
