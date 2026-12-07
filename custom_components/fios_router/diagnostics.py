@@ -11,10 +11,21 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import FiosConfigEntry
 
-REDACT = {CONF_PASSWORD, "serial", "public_ipv4", "public_ipv6", "delegated_prefix", "mac", "ip", "name"}
+REDACT = {
+    CONF_PASSWORD,
+    "serial",
+    "public_ipv4",
+    "public_ipv6",
+    "delegated_prefix",
+    "mac",
+    "ip",
+    "name",
+}
 
 
-async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: FiosConfigEntry) -> dict[str, Any]:
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: FiosConfigEntry
+) -> dict[str, Any]:
     state = entry.runtime_data.data
     snapshot = asdict(state.snapshot)
     snapshot["clients"] = list(snapshot["clients"].values())

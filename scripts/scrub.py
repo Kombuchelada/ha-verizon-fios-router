@@ -13,6 +13,7 @@ Usage:  scrub.py <raw dir> <fixtures dir>
 Read the output before sharing it. This catches the fields seen on a CHR30A;
 another model may carry personal data under keys it has never seen.
 """
+
 import json
 import pathlib
 import re
@@ -30,7 +31,9 @@ LAN_V4 = re.compile(r"^(?:192\.168|10|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,
 KEEP_V4 = {"MinAddress", "MaxAddress", "SubnetMask", "subnetMask"}  # DHCP pool bounds, masks
 GATEWAY_V4 = re.compile(r"^(?:192\.168\.\d{1,3}|10\.\d{1,3}\.\d{1,3})\.1$")
 INVENTORY = {"make", "model", "product", "subModel", "firmwareVersion", "operatingSystem"}
-SAFE_NAMES = re.compile(r"(Wi-Fi|Ethernet|Broadband|Network|Bridge|Router|Access Point|Coax|LAN|WAN)", re.I)
+SAFE_NAMES = re.compile(
+    r"(Wi-Fi|Ethernet|Broadband|Network|Bridge|Router|Access Point|Coax|LAN|WAN)", re.I
+)
 
 macs, v4s, v6s, lls, names, lans = {}, {}, {}, {}, {}, {}
 
@@ -38,7 +41,8 @@ macs, v4s, v6s, lls, names, lans = {}, {}, {}, {}, {}, {}
 def fake_mac(m):
     k = m.upper()
     if k not in macs:
-        macs[k] = "02:00:00:00:%02X:%02X" % divmod(len(macs) + 1, 256)
+        hi, lo = divmod(len(macs) + 1, 256)
+        macs[k] = f"02:00:00:00:{hi:02X}:{lo:02X}"
     return macs[k]
 
 
@@ -59,7 +63,7 @@ def scrub_str(key, v):
         v = re.sub(r"^[^-]+", "FiosTest", v)  # keep the -Guest/-IoT suffix
     v = MAC.sub(lambda m: fake_mac(m.group()), v)
     if BARE_MAC.match(v):
-        v = fake_mac(":".join(v[i:i + 2] for i in range(0, 12, 2))).replace(":", "").lower()
+        v = fake_mac(":".join(v[i : i + 2] for i in range(0, 12, 2))).replace(":", "").lower()
     v = PUBLIC_V4.sub(lambda m: v4s.setdefault(m.group(), f"203.0.113.{len(v4s) + 1}"), v)
     v = GLOBAL_V6.sub(lambda m: v6s.setdefault(m.group(), f"2001:db8:{len(v6s) + 1:x}:0"), v)
     v = LINK_LOCAL.sub(lambda m: lls.setdefault(m.group().lower(), f"fe80::{len(lls) + 1:x}"), v)

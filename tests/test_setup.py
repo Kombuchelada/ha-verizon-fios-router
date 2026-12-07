@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-import voluptuous as vol
-
-from custom_components.fios_router.const import DOMAIN
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+import voluptuous as vol
+
+from custom_components.fios_router.const import DOMAIN
 
 from . import tick
 from .fake_router import USER, FakeRouter
@@ -20,7 +20,9 @@ LOGIN = "/CRSP/open/login"
 
 
 async def test_config_flow_creates_entry(hass: HomeAssistant, router: FakeRouter) -> None:
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -34,8 +36,12 @@ async def test_config_flow_creates_entry(hass: HomeAssistant, router: FakeRouter
     assert len(router.sessions) == 1
 
 
-async def test_config_flow_wrong_password_tries_once(hass: HomeAssistant, router: FakeRouter) -> None:
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+async def test_config_flow_wrong_password_tries_once(
+    hass: HomeAssistant, router: FakeRouter
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_HOST: router.base_url, CONF_USERNAME: USER, CONF_PASSWORD: "wrong"}
     )
@@ -46,7 +52,9 @@ async def test_config_flow_wrong_password_tries_once(hass: HomeAssistant, router
 
 async def test_config_flow_unreachable(hass: HomeAssistant, router: FakeRouter) -> None:
     router.offline = True
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_HOST: router.base_url, CONF_USERNAME: USER, CONF_PASSWORD: "x"}
     )
@@ -59,7 +67,9 @@ async def test_wan_and_public_addresses(hass: HomeAssistant, loaded: MockConfigE
     assert hass.states.get("sensor.fios_router_public_ipv6").state.startswith("2001:db8:")
 
 
-async def test_polls_reuse_one_session(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_polls_reuse_one_session(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     for _ in range(3):
         await tick(hass, seconds=61)
     assert router.count("/CRSP/getRouterDetails") == 4
@@ -93,7 +103,9 @@ async def test_reauth_flow_updates_password(
 ) -> None:
     router.password = "changed"
     result = await loaded.start_reauth_flow(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PASSWORD: "changed"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "changed"}
+    )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert loaded.data[CONF_PASSWORD] == "changed"
@@ -122,7 +134,9 @@ async def test_unreachable_router_goes_unavailable(
     assert hass.states.get("binary_sensor.fios_router_wan").state == STATE_ON
 
 
-async def test_unload_logs_out(hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter) -> None:
+async def test_unload_logs_out(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
     assert await hass.config_entries.async_unload(loaded.entry_id)
     assert router.count("/CRSP/logout") == 1
     assert router.sessions == {}
@@ -132,7 +146,9 @@ async def test_options_poll_interval_minimum(hass: HomeAssistant, loaded: MockCo
     result = await hass.config_entries.options.async_init(loaded.entry_id)
     with pytest.raises(vol.Invalid):
         await hass.config_entries.options.async_configure(result["flow_id"], {"scan_interval": 10})
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {"scan_interval": 45})
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"scan_interval": 45}
+    )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert loaded.options["scan_interval"] == 45
@@ -151,7 +167,8 @@ async def test_router_mid_boot_is_not_a_bad_password(
     await tick(hass, seconds=61)
     assert hass.states.get("binary_sensor.fios_router_wan").state == STATE_ON
     assert not any(
-        f["context"]["source"] == config_entries.SOURCE_REAUTH for f in hass.config_entries.flow.async_progress()
+        f["context"]["source"] == config_entries.SOURCE_REAUTH
+        for f in hass.config_entries.flow.async_progress()
     )
 
 
@@ -164,7 +181,9 @@ async def test_tr181_failure_costs_only_the_port_counters(
     assert hass.states.get("sensor.fios_router_10g_lan_errors").state == "unknown"
 
 
-async def test_failed_setup_logs_out(hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter) -> None:
+async def test_failed_setup_logs_out(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
+) -> None:
     router.data.pop("/CRSP/getPortConfig")  # 404 -> setup not ready
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -183,10 +202,15 @@ async def test_stale_xsrf_refreshes_token_without_logging_in(
     assert hass.states.get("binary_sensor.fios_router_wan").state == STATE_ON
 
 
-async def test_failed_flow_does_not_echo_the_password(hass: HomeAssistant, router: FakeRouter) -> None:
-    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+async def test_failed_flow_does_not_echo_the_password(
+    hass: HomeAssistant, router: FakeRouter
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: router.base_url, CONF_USERNAME: USER, CONF_PASSWORD: "typo-secret"}
+        result["flow_id"],
+        {CONF_HOST: router.base_url, CONF_USERNAME: USER, CONF_PASSWORD: "typo-secret"},
     )
     assert "typo-secret" not in repr(result)
 
@@ -196,5 +220,7 @@ async def test_reauth_for_a_different_router_is_refused(
 ) -> None:
     router.data["/CRSP/getRouterDetails"]["serialNumber"] = "SOMEONE-ELSE"
     result = await loaded.start_reauth_flow(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PASSWORD: router.password})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: router.password}
+    )
     assert result["reason"] == "unique_id_mismatch"
