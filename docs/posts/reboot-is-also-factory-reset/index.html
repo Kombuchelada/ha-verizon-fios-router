@@ -272,9 +272,9 @@ async def reboot(self) -&gt; None:
 async def test_client_refuses_any_other_router_details_body(
     hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter, path: str, body: object
 ) -&gt; None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"^refusing "):
         await loaded.runtime_data.client.call(path, body)
-    assert _writes(router) == []</code></pre>
+    assert router.writes_seen() == []</code></pre>
         <p>
           Two more sit next to it. <code>test_reboot_sends_only_a_reboot</code> presses the button
           and checks that the fake router saw one write, <code>{"action": 0}</code> on that path.
