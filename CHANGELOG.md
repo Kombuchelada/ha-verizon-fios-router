@@ -9,10 +9,12 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
-- A device for each mesh extender paired with the router, with **Connected**, **Backhaul** (Ethernet, coax or the Wi-Fi band), **Backhaul rate** and **Status light** entities, read from the router's existing details call, and a **Speed test** button with download, upload and latency sensors for the link to each extender. The speed test is the integration's fifth write; it runs only when pressed. Built from the admin page's code and not yet tested on extenders. ([#2](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/2))
-- Setup recognizes a Fios CR1000A, which this integration doesn't support, and stops with a link to the integration that does. It checks before sending the password, so the CR1000A never receives it.
+- A device for each mesh extender paired with the router, with **Connected**, **Backhaul** (Ethernet, coax or the Wi-Fi band), **Backhaul rate** and **Status light** entities, read from the router's existing details call, and a **Speed test** button with download, upload and latency sensors for the link to each extender. The speed test is the integration's fifth write; it runs only when pressed. Built from the admin page's code and not yet tested on extenders. ([#2](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/2), [#19](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/19))
+- Setup recognizes a Fios CR1000A, which this integration doesn't support, and stops with a link to the integration that does. It checks before sending the password, so the CR1000A never receives it. ([#18](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/18))
 
 ## [0.1.1] - 2026-12-07
 
@@ -35,6 +37,7 @@ First public release.
 - Config flow with reauth, adjustable poll interval, redacted diagnostics.
 - Tested on the Verizon CHR30A, firmware 4.1.7.8822. Requires Home Assistant 2026.8.0 or newer.
 
-[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Kombuchelada/ha-verizon-fios-router/releases/tag/v0.1.0
