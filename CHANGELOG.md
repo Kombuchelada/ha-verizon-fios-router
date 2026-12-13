@@ -9,6 +9,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Added
+
+- Setup recognizes a Fios CR1000A, which this integration doesn't support, and stops with a link to the integration that does. It checks before sending the password, so the CR1000A never receives it.
+
 ## [0.1.1] - 2026-12-07
 
 ### Security

@@ -84,6 +84,9 @@ class FakeRouter:
         self.calls: list[tuple[str, str, Any]] = []
         self.offline = False
         self.login_status_override: int | None = None  # e.g. 503 while "booting"
+        # "CR1000A" plays the other Fios router, which has no /CRSP/ API. Its
+        # loginStatus.cgi shape comes from the verizon_fios integration's client.
+        self.model = "CHR30A"
         # Raw responses keyed by path, served for GET (and bodiless POST).
         self.data: dict[str, Any] = {}
         for f in sorted(FIXTURES.glob("CRSP_*.json")):
@@ -161,6 +164,11 @@ class FakeRouter:
 
     async def _dispatch(self, request: web.Request) -> web.Response:
         path, body = request.path, request["body"]
+
+        if self.model == "CR1000A":
+            if path == "/loginStatus.cgi" and request.method == "GET":
+                return web.json_response({"islogin": "0", "loginToken": secrets.token_hex(8)})
+            raise web.HTTPNotFound
 
         if path == "/CRSP/open/getLoginToken":
             return web.json_response({"failedCount": self.failed_count})

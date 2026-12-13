@@ -9,6 +9,9 @@ MIN_SCAN_INTERVAL = 30  # seconds
 DEFAULT_HOST = "192.168.1.1"
 DEFAULT_USERNAME = "admin"
 
+# The CR1000A has a different API; this integration supports it.
+CR1000A_INTEGRATION_URL = "https://github.com/skircr115/ha-verizonFiOS"
+
 # After a guest Wi-Fi write the radios take 10–15 s to settle.
 WIFI_SETTLE_SECONDS = 15
 

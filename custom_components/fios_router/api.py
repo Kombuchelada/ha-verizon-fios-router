@@ -130,6 +130,20 @@ class FiosClient:
                 await self._raw("/CRSP/logout")
             self._xsrf = None
 
+    async def is_cr1000a(self) -> bool:
+        """True when the host is a CR1000A, the Fios router without the /CRSP/ API.
+
+        Reads only the two routers' open login-status endpoints and sends no
+        credentials. A host that answers getLoginToken as the CHR30A does is not
+        probed further.
+        """
+        async with self._lock:
+            status, text, _ = await self._raw("/CRSP/open/getLoginToken")
+            if status == 200 and "failedCount" in _json_object(text):
+                return False
+            status, text, _ = await self._raw("/loginStatus.cgi", method="GET")
+        return status == 200 and "loginToken" in _json_object(text)
+
     @property
     def base_url(self) -> str:
         return self._base
@@ -236,3 +250,11 @@ def _failed_count(text: str) -> str:
         return f"failedCount={json.loads(text).get('failedCount')}"
     except ValueError, AttributeError:
         return "no detail"
+
+
+def _json_object(text: str) -> dict[str, Any]:
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}

@@ -233,7 +233,7 @@
               </tr>
               <tr>
                 <td>Verizon Router CR1000A, CR1000B</td>
-                <td><strong>Not supported.</strong> A different, <code>.cgi</code>-based admin API. For the CR1000A, use <a href="https://github.com/skircr115/ha-verizonFiOS">skircr115/ha-verizonFiOS</a></td>
+                <td><strong>Not supported.</strong> A different, <code>.cgi</code>-based admin API. For the CR1000A, use <a href="https://github.com/skircr115/ha-verizonFiOS">skircr115/ha-verizonFiOS</a>. Setup recognizes a CR1000A and stops before sending it the password</td>
               </tr>
               <tr>
                 <td>Fios Router G3100, G1100 and older</td>
@@ -285,7 +285,8 @@
 
           <h3>Does it support the Verizon CR1000A or CR1000B?</h3>
           <p>No. The CR1000A and CR1000B use a different, <code>.cgi</code>-based admin API. For the
-            CR1000A, use <a href="https://github.com/skircr115/ha-verizonFiOS">skircr115/ha-verizonFiOS</a>.</p>
+            CR1000A, use <a href="https://github.com/skircr115/ha-verizonFiOS">skircr115/ha-verizonFiOS</a>.
+            Setup recognizes a CR1000A and points you there before sending it the password.</p>
 
           <h3>Does it need the cloud or a Verizon account?</h3>
           <p>No. Home Assistant polls the router directly over your local network, through the same

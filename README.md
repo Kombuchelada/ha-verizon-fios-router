@@ -41,7 +41,7 @@ There's no speed test and no "update available" sensor: the router's speed test 
 | Model | Status |
 |---|---|
 | Verizon Wi-Fi Access Point **CHR30A** (as the main router), firmware 4.1.7.8822 | **Tested**, used daily |
-| Verizon Router **CR1000A**, **CR1000B** | **Not supported.** These use a different, `.cgi`-based admin API. For the CR1000A, use [skircr115/ha-verizonFiOS](https://github.com/skircr115/ha-verizonFiOS) |
+| Verizon Router **CR1000A**, **CR1000B** | **Not supported.** These use a different, `.cgi`-based admin API. For the CR1000A, use [skircr115/ha-verizonFiOS](https://github.com/skircr115/ha-verizonFiOS). Setup recognizes a CR1000A and stops before sending it the password |
 | Fios Router G3100, G1100 and older | Unknown |
 
 To check whether a router speaks the API this integration needs, open `https://<router-ip>/CRSP/open/getLoginToken` in a browser. A `405 Method Not Allowed` means it does; a `404` means it doesn't. Other models that pass that check may work, but the port entities assume the CHR30A's ports (WAN, 10G LAN, 2.5G LAN1, 2.5G LAN2). If you try one, please [report it](#reporting-a-new-router-model), whether it works or not.
@@ -71,7 +71,7 @@ Download `fios_router.zip` from the [latest release](https://github.com/Kombuche
 | Username | `admin` | |
 | Password | | The router's admin password: printed on its label unless you changed it. Not your Verizon account password |
 
-Setup logs in once to check the password. A wrong password costs one attempt against the router's lockout and is never retried automatically.
+Setup first checks, without credentials, that the host isn't a CR1000A, and stops with a pointer to the right integration if it is. Then it logs in once to check the password. A wrong password costs one attempt against the router's lockout and is never retried automatically.
 
 **Options:** poll interval, default 60 s, minimum 30 s.
 
@@ -97,6 +97,7 @@ The integration writes exactly four things, each the same request the router's o
 | Symptom | Likely cause |
 |---|---|
 | "Could not reach the router" | Wrong host, or Home Assistant can't reach the router's HTTPS port. Check `https://<host>` loads the router's login page from the same network |
+| "This looks like a Fios CR1000A" | The host is a CR1000A, which this integration doesn't support. Use [skircr115/ha-verizonFiOS](https://github.com/skircr115/ha-verizonFiOS). No password was sent |
 | "The router rejected the username or password" | Wrong password, or the router's lockout after repeated failures. Wait at least 10 minutes before trying again |
 | Router web UI says too many sessions | Each integration instance holds one; browser sessions expire after 10 minutes idle. Log out of other browser tabs |
 | WAN download/upload unknown | Normal for the first poll: rates need two readings. Also unknown for one poll after a router reboot |
