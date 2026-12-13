@@ -106,6 +106,8 @@ async def main(dump: pathlib.Path | None) -> int:
                 f"upnp {s.upnp_enabled}/{s.upnp_auto_clean}  guest wifi {s.guest_wifi.enabled} via {s.guest_wifi.radio_aliases}"
             )
             print(f"firmware upgrading {s.firmware_upgrading}")
+            backhauls = [f"{e.backhaul} {e.backhaul_mbps} Mbps" for e in s.extenders.values()]
+            print(f"extenders {len(backhauls)}: {', '.join(backhauls) or 'none listed'}")
             return 0
         finally:
             await client.async_logout()

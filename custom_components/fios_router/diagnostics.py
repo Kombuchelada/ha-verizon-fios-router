@@ -28,7 +28,9 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     state = entry.runtime_data.data
     snapshot = asdict(state.snapshot)
+    # Both are keyed by MAC, and redaction only looks at values.
     snapshot["clients"] = list(snapshot["clients"].values())
+    snapshot["extenders"] = list(snapshot["extenders"].values())
     return {
         "entry": async_redact_data(dict(entry.data), REDACT),
         "options": dict(entry.options),

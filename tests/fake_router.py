@@ -42,6 +42,38 @@ def load_fixture(name: str) -> Any:
     return json.loads((FIXTURES / f"{name}.json").read_text())
 
 
+def extender_info(n: int, **fields: Any) -> dict[str, Any]:
+    """One getRouterDetails extenderInfoList entry, for a router with mesh extenders.
+
+    Not a capture: no extender data has come from a real router yet. The fields
+    are the ones the admin page's own parser reads (docs/API.md), with the
+    fixtures' placeholders. A Wi-Fi backhaul by default.
+    """
+    return {
+        "deviceName": f"device-{n}",
+        "modelName": "CHR30A-E",
+        "softwareVersion": "4.1.7.8822",
+        "hardwareVersion": "1.0",
+        "serialNumber": f"TEST{n:04}SERIAL",
+        "upstreamInterfaceMACaddress": f"02:00:00:00:01:{n:02X}",
+        "upTime": 86400,
+        "ledStatus": "Solid White",
+        "wifiChipsetVersions": {"2.4Ghz": "1.0", "5Ghz": "1.0", "6Ghz": "1.0"},
+        "ipv4Address": f"192.168.1.{100 + n}",
+        "ipv6Address": "",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "192.168.1.1",
+        "backhaulType": "Wi-Fi",
+        "phyRate": 2.4,
+        "wifiAlias": "WLAN_6G",
+        "wifiStandard": "be",
+        "wifiChannel": 37,
+        "wifiChannelWidth": "320MHz",
+        "wifiSecurity": 3,
+        **fields,
+    }
+
+
 def self_signed_context(tmp: pathlib.Path) -> ssl.SSLContext:
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake-router")])
