@@ -41,6 +41,7 @@ async def test_extender_backhaul(
     assert _state(hass, "sensor.device_50_backhaul_rate") == "2400"
     assert _state(hass, "sensor.device_51_backhaul") == "ethernet"
     assert _state(hass, "sensor.device_51_backhaul_rate") == "1000"
+    assert _state(hass, "sensor.device_50_status_light") == "normal"
 
     ext = _device(hass, "sensor.device_50_backhaul")
     assert (ext.name, ext.model, ext.sw_version) == ("device-50", "CHR30A-E", "4.1.7.8822")
@@ -48,13 +49,14 @@ async def test_extender_backhaul(
     assert _device(hass, "sensor.device_51_backhaul").id != ext.id
 
     # The admin page shows a backhaul of "None" as Disconnected.
-    _extenders(router)[0].update(backhaulType="None")
+    _extenders(router)[0].update(backhaulType="None", ledStatus="Hard Blink Yellow")
     for key in ("phyRate", "wifiAlias", "wifiStandard", "wifiChannel", "wifiChannelWidth"):
         del _extenders(router)[0][key]
     await tick(hass, seconds=61)
     assert _state(hass, "binary_sensor.device_50_connected") == STATE_OFF
     assert _state(hass, "sensor.device_50_backhaul") == "none"
     assert _state(hass, "sensor.device_50_backhaul_rate") == "0"
+    assert _state(hass, "sensor.device_50_status_light") == "poor_backhaul_signal"
 
 
 async def test_extenders_appear_and_drop_out(

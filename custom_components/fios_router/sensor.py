@@ -21,7 +21,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import PORT_NAMES
 from .coordinator import FiosConfigEntry, FiosCoordinator, RouterState
 from .entity import FiosEntity, FiosExtenderEntity, async_add_per_mac
-from .models import Extender
+from .models import STATUS_LIGHT, Extender
 
 PARALLEL_UPDATES = 0
 
@@ -158,6 +158,15 @@ EXTENDER_DESCRIPTIONS = (
         state_class=SensorStateClass.MEASUREMENT,
         # Disconnected reads 0, as an unplugged port does.
         value=lambda e: e.backhaul_mbps,
+    ),
+    ExtenderSensorDescription(
+        key="status_light",
+        name="Status light",
+        translation_key="status_light",  # state names only
+        device_class=SensorDeviceClass.ENUM,
+        options=sorted(set(STATUS_LIGHT.values())),
+        icon="mdi:led-on",
+        value=lambda e: e.status_light,
     ),
 )
 

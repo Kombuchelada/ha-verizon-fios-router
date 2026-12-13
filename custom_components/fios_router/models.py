@@ -33,6 +33,25 @@ _BACKHAUL_BAND = {
     "WLAN_6G": "6 GHz",
 }
 
+# extenderInfoList ledStatus -> what the light means, as the admin page explains it.
+STATUS_LIGHT = {
+    "Solid White": "normal",
+    "Dim White": "normal",
+    "Off": "off",
+    "Led Off": "off",
+    "Fast Blink Red": "overheating",
+    "Hard Blink Red": "failure",
+    "Solid Yellow": "no_internet",
+    "Fast Blink White": "updating",
+    "Hard Blink Blue": "wps_pairing",
+    "Fast Blink Blue": "wps_paired",
+    "Fast Blink Red 1s": "wps_failed",
+    "Solid Green": "wifi_off",
+    "Fast Blink Yellow": "poor_wifi_coverage",
+    "Hard Blink Yellow": "poor_backhaul_signal",
+    "Hard Blink Green": "backend_support",
+}
+
 FIRMWARE_UPGRADE_IN_PROGRESS = (
     1  # getFirmwareUpgradeStatus: 0 idle, 1 in progress, 2 failed, 3 invalid
 )
@@ -69,6 +88,7 @@ class Extender:
     # recognized, "none" when disconnected, or None for an unrecognized type.
     backhaul: str | None
     backhaul_mbps: int | None
+    status_light: str | None  # a STATUS_LIGHT value; None for a light not listed there
 
     @property
     def connected(self) -> bool:
@@ -198,6 +218,7 @@ def parse_extenders(details: dict[str, Any]) -> dict[str, Extender]:
             backhaul=kind,
             # The admin page shows both rates in Gbps.
             backhaul_mbps=round(gbps * 1000) if isinstance(gbps, int | float) else None,
+            status_light=STATUS_LIGHT.get(e.get("ledStatus")),
         )
     return extenders
 
