@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 from .api import FiosApiError, FiosAuthError, FiosClient, FiosError
 from .const import CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN
 from .models import Client, Snapshot, build_snapshot
+from .speed_test import SpeedTests
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,6 +72,8 @@ class FiosCoordinator(DataUpdateCoordinator[RouterState]):
             hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}.known_macs"
         )
         self._known_macs: set[str] | None = None
+        self.speed_tests = SpeedTests(hass, self)
+        entry.async_on_unload(self.speed_tests.async_stop)
 
     async def _async_update_data(self) -> RouterState:
         c = self.client

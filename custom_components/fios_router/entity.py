@@ -1,4 +1,4 @@
-"""Base entity: everything hangs off one device, the router."""
+"""Base entities: the router's, and one device per mesh extender, linked to it."""
 
 from __future__ import annotations
 
@@ -11,6 +11,28 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import FiosConfigEntry, FiosCoordinator
+from .models import Extender, Snapshot
+
+
+@callback
+def async_add_per_mac(
+    entry: FiosConfigEntry,
+    add: Callable[[Iterable[Entity]], None],
+    macs: Callable[[Snapshot], Iterable[str]],
+    factory: Callable[[FiosCoordinator, str], Iterable[Entity]],
+) -> None:
+    """Entities per MAC, now and for every MAC that appears later."""
+    coordinator = entry.runtime_data
+    added: set[str] = set()
+
+    @callback
+    def _add_new() -> None:
+        new = [m for m in macs(coordinator.data.snapshot) if m not in added]
+        added.update(new)
+        add(e for mac in new for e in factory(coordinator, mac))
+
+    _add_new()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new))
 
 
 @callback
@@ -20,17 +42,7 @@ def async_add_per_client(
     factory: Callable[[FiosCoordinator, str], Entity],
 ) -> None:
     """One entity per client MAC, now and for every MAC that appears later."""
-    coordinator = entry.runtime_data
-    added: set[str] = set()
-
-    @callback
-    def _add_new() -> None:
-        new = [m for m in coordinator.data.snapshot.clients if m not in added]
-        added.update(new)
-        add(factory(coordinator, mac) for mac in new)
-
-    _add_new()
-    entry.async_on_unload(coordinator.async_add_listener(_add_new))
+    async_add_per_mac(entry, add, lambda s: s.clients, lambda c, mac: (factory(c, mac),))
 
 
 def client_name(coordinator: FiosCoordinator, mac: str) -> str:
@@ -55,3 +67,35 @@ class FiosEntity(CoordinatorEntity[FiosCoordinator]):
             hw_version=snap.hardware,
             configuration_url=coordinator.client.base_url,
         )
+
+
+class FiosExtenderEntity(CoordinatorEntity[FiosCoordinator]):
+    """An entity of one mesh extender, unavailable while the router doesn't list it."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: FiosCoordinator, mac: str, key: str) -> None:
+        super().__init__(coordinator)
+        self._mac = mac
+        snap = coordinator.data.snapshot
+        ext = snap.extenders[mac]
+        ident = f"extender_{mac.replace(':', '').lower()}"
+        self._attr_unique_id = f"{snap.serial}_{ident}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, ident)},
+            manufacturer="Verizon",
+            model=ext.model or None,
+            name=ext.name,
+            serial_number=ext.serial or None,
+            sw_version=ext.firmware or None,
+            hw_version=ext.hardware or None,
+            via_device=(DOMAIN, snap.serial),
+        )
+
+    @property
+    def extender(self) -> Extender | None:
+        return self.coordinator.data.snapshot.extenders.get(self._mac)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.extender is not None

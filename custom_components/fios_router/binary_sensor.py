@@ -1,4 +1,4 @@
-"""WAN state, port links, firmware upgrade in progress."""
+"""WAN state, port links, firmware upgrade in progress, extenders connected."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import PORT_NAMES
 from .coordinator import FiosConfigEntry, FiosCoordinator
-from .entity import FiosEntity
+from .entity import FiosEntity, FiosExtenderEntity, async_add_per_mac
 from .models import Snapshot
 
 PARALLEL_UPDATES = 0
@@ -59,6 +59,12 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: FiosConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     async_add_entities(FiosBinarySensor(entry.runtime_data, d) for d in DESCRIPTIONS)
+    async_add_per_mac(
+        entry,
+        async_add_entities,
+        lambda s: s.extenders,
+        lambda c, mac: (ExtenderConnected(c, mac),),
+    )
 
 
 class FiosBinarySensor(FiosEntity, BinarySensorEntity):
@@ -73,3 +79,23 @@ class FiosBinarySensor(FiosEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return self.entity_description.is_on(self.coordinator.data.snapshot)
+
+
+class ExtenderConnected(FiosExtenderEntity, BinarySensorEntity):
+    """On while the extender has a backhaul. Off, not unavailable, when the router
+    stops listing it, so an automation can catch an extender dropping out."""
+
+    _attr_name = "Connected"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+
+    def __init__(self, coordinator: FiosCoordinator, mac: str) -> None:
+        super().__init__(coordinator, mac, "connected")
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.last_update_success
+
+    @property
+    def is_on(self) -> bool:
+        ext = self.extender
+        return bool(ext and ext.connected)

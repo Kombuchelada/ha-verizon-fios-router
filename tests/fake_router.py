@@ -42,6 +42,38 @@ def load_fixture(name: str) -> Any:
     return json.loads((FIXTURES / f"{name}.json").read_text())
 
 
+def extender_info(n: int, **fields: Any) -> dict[str, Any]:
+    """One getRouterDetails extenderInfoList entry, for a router with mesh extenders.
+
+    Not a capture: no extender data has come from a real router yet. The fields
+    are the ones the admin page's own parser reads (docs/API.md), with the
+    fixtures' placeholders. A Wi-Fi backhaul by default.
+    """
+    return {
+        "deviceName": f"device-{n}",
+        "modelName": "CHR30A-E",
+        "softwareVersion": "4.1.7.8822",
+        "hardwareVersion": "1.0",
+        "serialNumber": f"TEST{n:04}SERIAL",
+        "upstreamInterfaceMACaddress": f"02:00:00:00:01:{n:02X}",
+        "upTime": 86400,
+        "ledStatus": "Solid White",
+        "wifiChipsetVersions": {"2.4Ghz": "1.0", "5Ghz": "1.0", "6Ghz": "1.0"},
+        "ipv4Address": f"192.168.1.{100 + n}",
+        "ipv6Address": "",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "192.168.1.1",
+        "backhaulType": "Wi-Fi",
+        "phyRate": 2.4,
+        "wifiAlias": "WLAN_6G",
+        "wifiStandard": "be",
+        "wifiChannel": 37,
+        "wifiChannelWidth": "320MHz",
+        "wifiSecurity": 3,
+        **fields,
+    }
+
+
 def self_signed_context(tmp: pathlib.Path) -> ssl.SSLContext:
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fake-router")])
@@ -94,12 +126,19 @@ class FakeRouter:
         # Every tr181 parameter the fake knows; asking for any other fails the
         # whole request, as on the real router.
         self.tr181: dict[str, Any] = load_fixture("tr181")["report"]
+        # A CHR30A without extenders answers 0. With them, 1 (extenders only) or 2.
+        self.data["/CRSP/getSpeedTestMode"] = {"speedTestMode": 0}
+        # What getNodeSpeedTestResult serves: None answers 405 (no test started);
+        # startNodeSpeedTest sets {"ipAddress": …}, and tests fill in the rest.
+        self.speed_test: dict[str, Any] | None = None
+        self.speed_test_error: str | None = None  # answers 500 with this errorMsg
         # Writes: path prefix -> handler(body, path) returning a response body.
         self.writes: dict[str, Callable[[Any, str], Any]] = {
             "/CRSP/updateUpnpConfig": self._update_upnp,
             "/CRSP/updateWifiDetailsByNetworkType": self._update_wifi,
             "/CRSP/updateDeviceDetails/": self._update_device,
             "/CRSP/updateRouterDetails": self._update_router,
+            "/CRSP/startNodeSpeedTest": self._start_speed_test,
         }
         # POST reads that need a body: path -> handler(body) returning a response.
         self.reads_with_body: dict[str, Callable[[Any], Any]] = {
@@ -190,6 +229,12 @@ class FakeRouter:
             self.sessions.pop(token, None)
             return web.json_response({})
 
+        if path == "/CRSP/getNodeSpeedTestResult":
+            if self.speed_test_error is not None:
+                return web.json_response({"errorMsg": self.speed_test_error}, status=500)
+            if self.speed_test is None:
+                return web.json_response({"errorCode": "405 Method Not Allowed"}, status=405)
+            return web.json_response(copy.deepcopy(self.speed_test))
         for prefix, handler in self.writes.items():
             if path.startswith(prefix):
                 return web.json_response(handler(body, path) or {})
@@ -263,6 +308,11 @@ class FakeRouter:
         assert body == {"action": 0}, f"updateRouterDetails sent {body}"
         self.reboots += 1
         return {"status": 0}
+
+    def _start_speed_test(self, body: Any, _path: str) -> Any:
+        assert set(body) == {"ipAddress"}, f"startNodeSpeedTest sent {body}"
+        self.speed_test = {"ipAddress": body["ipAddress"]}
+        return {}
 
     def _update_upnp(self, body: Any, _path: str) -> Any:
         self.data["/CRSP/getUpnpConfig"] = {

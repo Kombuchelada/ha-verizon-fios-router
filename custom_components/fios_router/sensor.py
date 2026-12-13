@@ -1,4 +1,5 @@
-"""Public addresses, port speeds and counters, WAN throughput and usage, clients, boot, firmware."""
+"""Public addresses, port speeds and counters, WAN throughput and usage, clients, boot,
+firmware, extender backhaul."""
 
 from __future__ import annotations
 
@@ -13,13 +14,14 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfDataRate, UnitOfInformation
+from homeassistant.const import EntityCategory, UnitOfDataRate, UnitOfInformation, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import PORT_NAMES
 from .coordinator import FiosConfigEntry, FiosCoordinator, RouterState
-from .entity import FiosEntity
+from .entity import FiosEntity, FiosExtenderEntity, async_add_per_mac
+from .models import STATUS_LIGHT, Extender, SpeedTestResult
 
 PARALLEL_UPDATES = 0
 
@@ -136,10 +138,82 @@ DESCRIPTIONS = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class ExtenderSensorDescription(SensorEntityDescription):
+    value: Callable[[Extender], str | int | None]
+
+
+EXTENDER_DESCRIPTIONS = (
+    ExtenderSensorDescription(
+        key="backhaul",
+        name="Backhaul",
+        icon="mdi:lan-connect",
+        value=lambda e: e.backhaul,
+    ),
+    ExtenderSensorDescription(
+        key="backhaul_rate",
+        name="Backhaul rate",
+        device_class=SensorDeviceClass.DATA_RATE,
+        native_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        state_class=SensorStateClass.MEASUREMENT,
+        # Disconnected reads 0, as an unplugged port does.
+        value=lambda e: e.backhaul_mbps,
+    ),
+    ExtenderSensorDescription(
+        key="status_light",
+        name="Status light",
+        translation_key="status_light",  # state names only
+        device_class=SensorDeviceClass.ENUM,
+        options=sorted(set(STATUS_LIGHT.values())),
+        icon="mdi:led-on",
+        value=lambda e: e.status_light,
+    ),
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SpeedTestSensorDescription(SensorEntityDescription):
+    value: Callable[[SpeedTestResult], float]
+
+
+SPEED_TEST_DESCRIPTIONS = (
+    SpeedTestSensorDescription(
+        key="speed_test_download",
+        name="Speed test download",
+        device_class=SensorDeviceClass.DATA_RATE,
+        native_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        value=lambda r: r.download_mbps,
+    ),
+    SpeedTestSensorDescription(
+        key="speed_test_upload",
+        name="Speed test upload",
+        device_class=SensorDeviceClass.DATA_RATE,
+        native_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        value=lambda r: r.upload_mbps,
+    ),
+    SpeedTestSensorDescription(
+        key="speed_test_latency",
+        name="Speed test latency",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MILLISECONDS,
+        value=lambda r: r.latency_ms,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: FiosConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     async_add_entities(FiosSensor(entry.runtime_data, d) for d in DESCRIPTIONS)
+    async_add_per_mac(
+        entry,
+        async_add_entities,
+        lambda s: s.extenders,
+        lambda c, mac: (
+            *(ExtenderSensor(c, mac, d) for d in EXTENDER_DESCRIPTIONS),
+            *(SpeedTestSensor(c, mac, d) for d in SPEED_TEST_DESCRIPTIONS),
+        ),
+    )
 
 
 class FiosSensor(FiosEntity, SensorEntity):
@@ -158,3 +232,35 @@ class FiosSensor(FiosEntity, SensorEntity):
         if self.entity_description.attrs is None:
             return None
         return self.entity_description.attrs(self.coordinator.data)
+
+
+class ExtenderSensor(FiosExtenderEntity, SensorEntity):
+    entity_description: ExtenderSensorDescription
+
+    def __init__(
+        self, coordinator: FiosCoordinator, mac: str, description: ExtenderSensorDescription
+    ) -> None:
+        super().__init__(coordinator, mac, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> str | int | None:
+        ext = self.extender
+        return self.entity_description.value(ext) if ext else None
+
+
+class SpeedTestSensor(FiosExtenderEntity, SensorEntity):
+    """The last finished speed test to this extender; unknown until one has run."""
+
+    entity_description: SpeedTestSensorDescription
+
+    def __init__(
+        self, coordinator: FiosCoordinator, mac: str, description: SpeedTestSensorDescription
+    ) -> None:
+        super().__init__(coordinator, mac, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> float | None:
+        result = self.coordinator.speed_tests.results.get(self._mac)
+        return self.entity_description.value(result) if result else None

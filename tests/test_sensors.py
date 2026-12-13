@@ -15,7 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.fios_router.diagnostics import async_get_config_entry_diagnostics
 
 from . import tick
-from .fake_router import USER, FakeRouter
+from .fake_router import USER, FakeRouter, extender_info
 
 
 def _broadband(router: FakeRouter) -> dict:
@@ -137,11 +137,14 @@ async def test_diagnostics_carry_no_secrets(
 ) -> None:
     for band in router.data["/CRSP/getWifiDetailsByNetworkType"]["wifiInfoList"]:
         band["key"] = "guest-passphrase"
+    router.data["/CRSP/getRouterDetails"]["extenderInfoList"] = [extender_info(50)]
     await tick(hass, seconds=61)
     dump = json.dumps(await async_get_config_entry_diagnostics(hass, loaded), default=str)
     assert router.password not in dump
     assert "guest-passphrase" not in dump
     assert router.data["/CRSP/getRouterDetails"]["serialNumber"] not in dump
+    assert "CHR30A-E" in dump  # the extender is in there
+    assert "TEST0050SERIAL" not in dump
     assert "203.0.113" not in dump
     assert "2001:db8" not in dump
     assert "192.168.1.1" not in dump  # client IPs, 192.168.1.101 and up

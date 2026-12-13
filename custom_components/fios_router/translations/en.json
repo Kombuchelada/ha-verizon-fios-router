@@ -37,5 +37,27 @@
         }
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "status_light": {
+        "name": "Status light",
+        "state": {
+          "normal": "Normal",
+          "off": "Off",
+          "overheating": "Overheating",
+          "failure": "Failure",
+          "no_internet": "No internet",
+          "updating": "Updating or restarting",
+          "wps_pairing": "WPS pairing",
+          "wps_paired": "WPS paired",
+          "wps_failed": "WPS pairing failed",
+          "wifi_off": "Wi-Fi off",
+          "poor_wifi_coverage": "Poor Wi-Fi coverage",
+          "poor_backhaul_signal": "Poor backhaul signal",
+          "backend_support": "Backend support"
+        }
+      }
+    }
   }
 }

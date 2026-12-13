@@ -83,7 +83,7 @@
             "name": "What can it change on my router, and what does it never touch?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "It writes exactly four things, each the same request the router's admin page makes: guest Wi-Fi on or off, UPnP on or off, one device's internet block or allow, and reboot. The router's reboot endpoint, updateRouterDetails, is also its factory reset (action 1 and 2), so the client refuses any body on that path other than the reboot, {\"action\": 0}, and a test pins it. It never calls factory reset, firmware upload or upgrade, backup or restore, Wi-Fi radio or password changes, port forwarding, or DNS and DHCP settings."
+              "text": "It writes exactly five things, each the same request the router's admin page makes: guest Wi-Fi on or off, UPnP on or off, one device's internet block or allow, reboot, and starting a speed test to a mesh extender. The router's reboot endpoint, updateRouterDetails, is also its factory reset (action 1 and 2), so the client refuses any body on that path other than the reboot, {\"action\": 0}, and a test pins it. It never calls factory reset, firmware upload or upgrade, backup or restore, Wi-Fi radio or password changes, port forwarding, or DNS and DHCP settings."
             }
           },
           {
@@ -295,8 +295,9 @@
             password.</p>
 
           <h3 id="never-writes">What can it change on my router, and what does it never touch?</h3>
-          <p>It writes exactly four things, each the same request the router's admin page makes:
-            guest Wi-Fi on or off, UPnP on or off, one device's internet block or allow, and reboot.
+          <p>It writes exactly five things, each the same request the router's admin page makes:
+            guest Wi-Fi on or off, UPnP on or off, one device's internet block or allow, reboot, and
+            starting a speed test to a mesh extender.
             The router's reboot endpoint, <code>updateRouterDetails</code>, is also its factory
             reset (<code>action</code> 1 and 2), so the client refuses any body on that path other
             than the reboot, <code>{"action": 0}</code>, and a test pins it. It never calls factory

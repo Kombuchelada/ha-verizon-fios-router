@@ -28,6 +28,7 @@ _LOGGER = logging.getLogger(__name__)
 TIMEOUT = aiohttp.ClientTimeout(total=20)
 SESSION_GONE = 401
 STALE_XSRF = (403, 419)
+SPEED_TEST_NOT_STARTED = 405
 
 # updateRouterDetails is also the factory-reset endpoint: action 1 restores
 # defaults and action 2 restores them keeping the admin password. Only 0 reboots,
@@ -220,6 +221,24 @@ class FiosClient:
         )
         return resp.get("report", {})
 
+    async def speed_test_mode(self) -> int:
+        """0: no extender speed tests (a router without extenders), 1: extenders only, 2: all."""
+        resp = await self.call("/CRSP/getSpeedTestMode")
+        return int((resp or {}).get("speedTestMode", 0))
+
+    async def node_speed_test_result(self) -> dict[str, Any] | None:
+        """The running or last extender speed test, None if none has started.
+
+        Fields fill in as each stage ends: downloadMbps, uploadMbps, latencyMs.
+        A failed test raises FiosApiError with status 500 and errorMsg in the body.
+        """
+        try:
+            return await self.call("/CRSP/getNodeSpeedTestResult")
+        except FiosApiError as err:
+            if err.status == SPEED_TEST_NOT_STARTED:
+                return None
+            raise
+
     # --- writes ----------------------------------------------------------------
 
     async def set_upnp(self, enabled: bool, auto_clean: bool) -> None:
@@ -240,6 +259,10 @@ class FiosClient:
     async def set_blocked(self, mac: str, blocked: bool) -> None:
         """Block or allow one device's internet access."""
         await self.call(f"/CRSP/updateDeviceDetails/{mac}", {"blocked": blocked})
+
+    async def start_node_speed_test(self, ip: str) -> None:
+        """Test the link to one mesh extender. It loads that extender's backhaul while it runs."""
+        await self.call("/CRSP/startNodeSpeedTest", {"ipAddress": ip})
 
     async def reboot(self) -> None:
         await self.call(REBOOT_PATH, {"action": 0})

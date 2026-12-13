@@ -1,9 +1,10 @@
-"""UPnP, guest Wi-Fi, per-device internet access, reboot — against the fake only."""
+"""UPnP, guest Wi-Fi, per-device internet access, reboot, extender speed test — against
+the fake only."""
 
 from __future__ import annotations
 
 from aiohttp import web
-from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON
+from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -11,7 +12,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from . import tick
-from .fake_router import FakeRouter
+from .fake_router import FakeRouter, extender_info
 
 MAC = "02:00:00:00:00:06"
 
@@ -164,3 +165,59 @@ async def test_guest_wifi_second_press_restarts_the_wait(
     assert hass.states.get(entity_id).state == STATE_OFF
     await tick(hass, seconds=10)
     assert hass.states.get(entity_id).state == STATE_OFF
+
+
+async def _setup_with_extender(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter, speed_test_mode: int
+) -> None:
+    router.data["/CRSP/getRouterDetails"]["extenderInfoList"] = [extender_info(50)]
+    router.data["/CRSP/getSpeedTestMode"] = {"speedTestMode": speed_test_mode}
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_extender_speed_test_reports_only_a_finished_result(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
+) -> None:
+    await _setup_with_extender(hass, entry, router, speed_test_mode=1)
+    await _call(hass, "button", "press", "button.device_50_speed_test")
+    assert router.writes_seen() == [("/CRSP/startNodeSpeedTest", {"ipAddress": "192.168.1.150"})]
+
+    router.speed_test.update(downloadMbps=941.2)  # upload and latency still running
+    await tick(hass, seconds=6)
+    assert router.count("/CRSP/getNodeSpeedTestResult") == 1
+    assert hass.states.get("sensor.device_50_speed_test_download").state == STATE_UNKNOWN
+
+    router.speed_test.update(uploadMbps=873.5, latencyMs=4)
+    await tick(hass, seconds=6)
+    assert hass.states.get("sensor.device_50_speed_test_download").state == "941.2"
+    assert hass.states.get("sensor.device_50_speed_test_upload").state == "873.5"
+    assert hass.states.get("sensor.device_50_speed_test_latency").state == "4"
+
+    await tick(hass, seconds=30)
+    assert router.count("/CRSP/getNodeSpeedTestResult") == 2  # done asking
+
+
+async def test_failed_speed_test_stops_asking(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
+) -> None:
+    await _setup_with_extender(hass, entry, router, speed_test_mode=1)
+    await _call(hass, "button", "press", "button.device_50_speed_test")
+    router.speed_test_error = "Speed test failed"
+    await tick(hass, seconds=6)
+    await tick(hass, seconds=30)
+    assert router.count("/CRSP/getNodeSpeedTestResult") == 1
+    assert hass.states.get("sensor.device_50_speed_test_download").state == STATE_UNKNOWN
+    # Not stuck as running: the next press starts a new test.
+    router.speed_test_error = None
+    await _call(hass, "button", "press", "button.device_50_speed_test")
+    assert router.count("/CRSP/startNodeSpeedTest") == 2
+
+
+async def test_no_speed_test_where_the_router_cannot_run_one(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
+) -> None:
+    await _setup_with_extender(hass, entry, router, speed_test_mode=0)
+    with pytest.raises(HomeAssistantError, match="can't run extender speed tests"):
+        await _call(hass, "button", "press", "button.device_50_speed_test")
+    assert router.writes_seen() == []
