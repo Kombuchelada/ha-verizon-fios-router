@@ -13,6 +13,7 @@ import voluptuous as vol
 from .api import FiosAuthError, FiosError
 from .const import (
     CONF_SCAN_INTERVAL,
+    CR1000A_INTEGRATION_URL,
     DEFAULT_HOST,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_USERNAME,
@@ -31,9 +32,14 @@ USER_SCHEMA = vol.Schema(
 
 
 async def _validate(hass: HomeAssistant, data: dict[str, Any]) -> tuple[str | None, str | None]:
-    """Log in once and read the serial. Returns (serial, error key)."""
+    """Log in once and read the serial. Returns (serial, error key).
+
+    A CR1000A is turned away before the password is sent to it.
+    """
     client = create_client(hass, data, auto_cleanup=False)
     try:
+        if await client.is_cr1000a():
+            return None, "cr1000a"
         await client.async_login()
         details = await client.router_details()
     except FiosAuthError:
@@ -44,6 +50,10 @@ async def _validate(hass: HomeAssistant, data: dict[str, Any]) -> tuple[str | No
         await client.async_logout()
         client.detach()
     return details.get("serialNumber") or data[CONF_HOST], None
+
+
+# Every form can show the cr1000a error, which links to the other integration.
+PLACEHOLDERS = {"cr1000a_url": CR1000A_INTEGRATION_URL}
 
 
 class FiosConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -65,6 +75,7 @@ class FiosConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=self.add_suggested_values_to_schema(
                 USER_SCHEMA, {k: v for k, v in (user_input or {}).items() if k != CONF_PASSWORD}
             ),
+            description_placeholders=PLACEHOLDERS,
             errors=errors,
         )
 
@@ -88,7 +99,7 @@ class FiosConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
-            description_placeholders={"host": entry.data[CONF_HOST]},
+            description_placeholders={**PLACEHOLDERS, "host": entry.data[CONF_HOST]},
             errors=errors,
         )
 

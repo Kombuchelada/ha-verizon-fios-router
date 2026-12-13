@@ -68,6 +68,26 @@ async def test_config_flow_unreachable(hass: HomeAssistant, router: FakeRouter) 
     assert result["errors"] == {"base": "cannot_connect"}
 
 
+async def test_config_flow_points_a_cr1000a_elsewhere_without_logging_in(
+    hass: HomeAssistant, router: FakeRouter
+) -> None:
+    router.model = "CR1000A"
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_HOST: router.base_url, CONF_USERNAME: USER, CONF_PASSWORD: router.password},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cr1000a"}
+    assert result["description_placeholders"]["cr1000a_url"] == (
+        "https://github.com/skircr115/ha-verizonFiOS"
+    )
+    # The password never went to the other router.
+    assert router.count(LOGIN) == 0
+
+
 async def test_wan_and_public_addresses(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert hass.states.get("binary_sensor.fios_router_wan").state == STATE_ON
     assert hass.states.get("sensor.fios_router_public_ipv4").state == "203.0.113.1"

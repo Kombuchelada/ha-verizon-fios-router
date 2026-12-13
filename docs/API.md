@@ -18,6 +18,13 @@ Send every call as a POST (a body-less one for plain reads), one at a time. GET 
 - The router allows 10 concurrent sessions (`getSystemSettings` `sessionMax`).
 - The `authToken` cookie is set for a bare IP address, which some HTTP clients' cookie jars refuse by default (aiohttp needs `CookieJar(unsafe=True)`).
 
+### Telling it apart from the CR1000A
+
+Setup checks the model before it sends the password, using only endpoints that need no login:
+
+- The CHR30A answers `POST /CRSP/open/getLoginToken` with 200 `{"failedCount": N}`. A browser's GET gets 405.
+- The CR1000A has no `/CRSP/` API and answers 404 there. It answers `GET /loginStatus.cgi` with JSON that has a `loginToken` key. That shape is from the [verizon_fios](https://github.com/skircr115/ha-verizonFiOS) integration's client, not observed here.
+
 ## Reads
 
 | Purpose | Call |

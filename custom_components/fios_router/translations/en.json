@@ -20,7 +20,8 @@
     },
     "error": {
       "invalid_auth": "The router rejected the username or password. Each failed attempt counts toward its lockout.",
-      "cannot_connect": "Could not reach the router."
+      "cannot_connect": "Could not reach the router.",
+      "cr1000a": "This looks like a Fios CR1000A. This integration supports only the CHR30A, so no password was sent. For the CR1000A, use the verizon_fios integration: {cr1000a_url}"
     },
     "abort": {
       "already_configured": "This router is already set up.",
