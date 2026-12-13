@@ -11,7 +11,7 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ### Added
 
-- A device for each mesh extender paired with the router, with **Connected**, **Backhaul** (Ethernet, coax or the Wi-Fi band) and **Backhaul rate** and **Status light** entities, read from the router's existing details call. Built from the admin page's code and not yet tested on extenders. ([#2](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/2))
+- A device for each mesh extender paired with the router, with **Connected**, **Backhaul** (Ethernet, coax or the Wi-Fi band), **Backhaul rate** and **Status light** entities, read from the router's existing details call, and a **Speed test** button with download, upload and latency sensors for the link to each extender. The speed test is the integration's fifth write; it runs only when pressed. Built from the admin page's code and not yet tested on extenders. ([#2](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/2))
 - Setup recognizes a Fios CR1000A, which this integration doesn't support, and stops with a link to the integration that does. It checks before sending the password, so the CR1000A never receives it.
 
 ## [0.1.1] - 2026-12-07

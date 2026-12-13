@@ -126,12 +126,19 @@ class FakeRouter:
         # Every tr181 parameter the fake knows; asking for any other fails the
         # whole request, as on the real router.
         self.tr181: dict[str, Any] = load_fixture("tr181")["report"]
+        # A CHR30A without extenders answers 0. With them, 1 (extenders only) or 2.
+        self.data["/CRSP/getSpeedTestMode"] = {"speedTestMode": 0}
+        # What getNodeSpeedTestResult serves: None answers 405 (no test started);
+        # startNodeSpeedTest sets {"ipAddress": …}, and tests fill in the rest.
+        self.speed_test: dict[str, Any] | None = None
+        self.speed_test_error: str | None = None  # answers 500 with this errorMsg
         # Writes: path prefix -> handler(body, path) returning a response body.
         self.writes: dict[str, Callable[[Any, str], Any]] = {
             "/CRSP/updateUpnpConfig": self._update_upnp,
             "/CRSP/updateWifiDetailsByNetworkType": self._update_wifi,
             "/CRSP/updateDeviceDetails/": self._update_device,
             "/CRSP/updateRouterDetails": self._update_router,
+            "/CRSP/startNodeSpeedTest": self._start_speed_test,
         }
         # POST reads that need a body: path -> handler(body) returning a response.
         self.reads_with_body: dict[str, Callable[[Any], Any]] = {
@@ -222,6 +229,12 @@ class FakeRouter:
             self.sessions.pop(token, None)
             return web.json_response({})
 
+        if path == "/CRSP/getNodeSpeedTestResult":
+            if self.speed_test_error is not None:
+                return web.json_response({"errorMsg": self.speed_test_error}, status=500)
+            if self.speed_test is None:
+                return web.json_response({"errorCode": "405 Method Not Allowed"}, status=405)
+            return web.json_response(copy.deepcopy(self.speed_test))
         for prefix, handler in self.writes.items():
             if path.startswith(prefix):
                 return web.json_response(handler(body, path) or {})
@@ -295,6 +308,11 @@ class FakeRouter:
         assert body == {"action": 0}, f"updateRouterDetails sent {body}"
         self.reboots += 1
         return {"status": 0}
+
+    def _start_speed_test(self, body: Any, _path: str) -> Any:
+        assert set(body) == {"ipAddress"}, f"startNodeSpeedTest sent {body}"
+        self.speed_test = {"ipAddress": body["ipAddress"]}
+        return {}
 
     def _update_upnp(self, body: Any, _path: str) -> Any:
         self.data["/CRSP/getUpnpConfig"] = {

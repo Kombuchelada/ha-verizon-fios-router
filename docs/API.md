@@ -74,6 +74,7 @@ Nothing else is ever written.
 | Guest Wi-Fi on/off | `POST /CRSP/updateWifiDetailsByNetworkType` `{"networkType":1,"wifiInfoList":[{"radioAlias":"WLAN_24G","enabled":true}]}`. A partial update, one entry per band. With SON on (`sonEnabled`, one SSID steered across bands) send only the `sonRadioAlias` band. The radios take 10–15 s to settle |
 | Block/allow one device's internet | `POST /CRSP/updateDeviceDetails/<MAC>` `{"blocked":true}` or `false`. The same block as the admin page's Devices → Block switch, not a parental-control rule |
 | Reboot | `POST /CRSP/updateRouterDetails` `{"action":0}` |
+| Speed test to one mesh extender | `POST /CRSP/startNodeSpeedTest` `{"ipAddress":"<extender ipv4Address>"}`, only when `getSpeedTestMode` is 1 or 2. Then `POST /CRSP/getNodeSpeedTestResult` every 5 s until download, upload and latency are all in, a 500, or 180 s. From the admin page's code; not yet run against extenders |
 
 ## Dangerous endpoints
 
@@ -82,5 +83,5 @@ Nothing else is ever written.
 
 ## Things that look useful and aren't
 
-- **Speed test.** `startNodeSpeedTest {"ipAddress":…}` tests the link to a mesh extender, not the WAN. `getSpeedTestMode` → `{"speedTestMode":N}`: 0 not supported (what a router without extenders answers), 1 extenders only, 2 full. The page polls `getNodeSpeedTestResult`: 200 while running, with `downloadMbps`, `uploadMbps` and `latencyMs` filled in as each stage finishes; 405 when no test has started; 500 with `errorMsg` on failure. So the 405 seen there may mean "no test", not "wrong method". `getNodeSpeedTestHistory` → `{"historyList":[{"isExtender":0|1,"downloadMbps":…,"uploadMbps":…,"latencyMs":…,"date":…}]}` names no extender, so a result can't be tied to one of several. Starting a test is a write; the integration doesn't.
+- **Speed test.** `startNodeSpeedTest {"ipAddress":…}` tests the link to a mesh extender, not the WAN. `getSpeedTestMode` → `{"speedTestMode":N}`: 0 not supported (what a router without extenders answers), 1 extenders only, 2 full. The page polls `getNodeSpeedTestResult`: 200 while running, with `downloadMbps`, `uploadMbps` and `latencyMs` filled in as each stage finishes; 405 when no test has started; 500 with `errorMsg` on failure. So the 405 seen there may mean "no test", not "wrong method". The result's `ipAddress` names the extender under test. `getNodeSpeedTestHistory` → `{"historyList":[{"isExtender":0|1,"downloadMbps":…,"uploadMbps":…,"latencyMs":…,"date":…}]}` names no extender, so a past result can't be tied to one of several. The integration runs a test only when its button is pressed (see [Writes](#writes-the-integration-makes)).
 - `getWifiStatus` and `getUpdateCheckStatus` are 404 on the CHR30A.

@@ -89,10 +89,26 @@ class Extender:
     backhaul: str | None
     backhaul_mbps: int | None
     status_light: str | None  # a STATUS_LIGHT value; None for a light not listed there
+    ip: str | None  # where a speed test is sent
 
     @property
     def connected(self) -> bool:
         return self.backhaul != "none"
+
+
+@dataclass(frozen=True)
+class SpeedTestResult:
+    download_mbps: float
+    upload_mbps: float
+    latency_ms: float
+
+
+def parse_speed_test_result(result: dict[str, Any] | None) -> SpeedTestResult | None:
+    """A finished test's numbers; None while any stage is still running."""
+    values = [(result or {}).get(k) for k in ("downloadMbps", "uploadMbps", "latencyMs")]
+    if not all(isinstance(v, int | float) for v in values):
+        return None
+    return SpeedTestResult(*values)
 
 
 @dataclass(frozen=True)
@@ -219,6 +235,7 @@ def parse_extenders(details: dict[str, Any]) -> dict[str, Extender]:
             # The admin page shows both rates in Gbps.
             backhaul_mbps=round(gbps * 1000) if isinstance(gbps, int | float) else None,
             status_light=STATUS_LIGHT.get(e.get("ledStatus")),
+            ip=e.get("ipv4Address") or None,
         )
     return extenders
 

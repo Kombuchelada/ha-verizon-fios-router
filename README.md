@@ -28,7 +28,7 @@ Everything hangs off one device, **Fios router**, so entity IDs start `fios_rout
 | Binary sensor | **WAN** (internet up). Diagnostic: link state of each port (WAN, 10G LAN, 2.5G LAN1, 2.5G LAN2), **Firmware upgrading** |
 | Sensor | **Public IPv4**, **Public IPv6** (delegated prefix as an attribute), **WAN download** / **WAN upload** (Mbit/s, from counter deltas between polls), **WAN downloaded/uploaded last hour** and **last day**, **Active devices**. Diagnostic: **Last boot**, **Firmware**, and per port: negotiated **speed** (0 when unplugged, so drops show in history), **errors**, **discards** |
 | Switch | **Guest Wi-Fi** (all guest bands together), **UPnP**, and **`<device>` internet access** per client: off = the router's per-device Block. Per-client switches are disabled by default |
-| Extender | **Connected** (binary sensor: off while the extender has no backhaul or has dropped off the router's list), **Backhaul** (`ethernet`, `coax`, the Wi-Fi band such as `6 GHz`, or `none`), **Backhaul rate** (Mbit/s, the negotiated link rate; 0 when disconnected), **Status light** (what the extender's light means: normal, poor backhaul signal, poor Wi-Fi coverage, no internet, overheating, updating and so on). Extenders paired later appear on the next poll |
+| Extender | **Connected** (binary sensor: off while the extender has no backhaul or has dropped off the router's list), **Backhaul** (`ethernet`, `coax`, the Wi-Fi band such as `6 GHz`, or `none`), **Backhaul rate** (Mbit/s, the negotiated link rate; 0 when disconnected), **Status light** (what the extender's light means: normal, poor backhaul signal, poor Wi-Fi coverage, no internet, overheating, updating and so on), a **Speed test** button that tests the link between the router and that extender (not the internet), and **Speed test download** / **upload** (Mbit/s) / **latency** (ms) from the last finished test. The test loads the extender's backhaul while it runs, so it runs only when pressed. Extenders paired later appear on the next poll |
 | Button | **Reboot** |
 | Event | **New device**: fires `new_device` with `mac`, `hostname`, `ip` and `connection` the first time a MAC the integration has never seen joins. Devices already present at setup aren't announced; devices that joined while HA was down are announced on start |
 | Device tracker | One per client MAC, home while the router reports it online. Disabled by default unless Home Assistant already knows the MAC from another integration |
@@ -37,7 +37,7 @@ The trackers answer "what is on the network", not "who is home": sleeping phones
 
 Extender support is new and built from the admin page's code, not tested on extenders yet. If yours look wrong, please open an issue with diagnostics, which include each extender's backhaul with names, MACs and serials removed.
 
-There's no speed test and no "update available" sensor: the router's speed test only measures links to mesh extenders, and no endpoint reports a pending update. **Firmware**, **Firmware upgrading** and **Last boot** together show a pushed update after it happens.
+There's no internet speed test and no "update available" sensor: the router's speed test only measures links to mesh extenders, and no endpoint reports a pending update. **Firmware**, **Firmware upgrading** and **Last boot** together show a pushed update after it happens.
 
 ## Supported hardware
 
@@ -90,7 +90,7 @@ If the password later changes, polling stops and Home Assistant asks you to re-a
 
 ### What it never calls
 
-The integration writes exactly four things, each the same request the router's own admin page makes: guest Wi-Fi on/off, UPnP on/off, one device's internet block/allow, and reboot. Nothing else is reachable from Home Assistant:
+The integration writes exactly five things, each the same request the router's own admin page makes: guest Wi-Fi on/off, UPnP on/off, one device's internet block/allow, reboot, and starting a speed test to a mesh extender. Nothing else is reachable from Home Assistant:
 
 - **Factory reset.** The router's reboot endpoint, `updateRouterDetails`, is also its factory reset (`action` 1 and 2). The client refuses any body on that path other than the reboot, `{"action": 0}`, and a test pins it. The write-up: [My router's reboot button is one digit from a factory reset](https://kombuchelada.github.io/ha-verizon-fios-router/posts/reboot-is-also-factory-reset/).
 - Firmware upload or upgrade, backup/restore, Wi-Fi radio or password changes, port forwarding, DNS and DHCP settings.
