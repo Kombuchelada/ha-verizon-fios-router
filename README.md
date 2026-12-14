@@ -151,6 +151,14 @@ The [site](https://kombuchelada.github.io/ha-verizon-fios-router/) is `docs/`, b
 
 This integration is built by directing AI coding agents (Claude Code): the maintainer decides what to take on, tests on their own CHR30A and ships, and agents write the code, tests and docs against the fake router. [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) shows the workflow with real issues, and [docs/adr/](docs/adr/README.md) records the design decisions, each with the test that pins it. Agents start from [AGENTS.md](AGENTS.md).
 
+## Support
+
+- **Questions and ideas:** ask in [Discussions](https://github.com/Kombuchelada/kombuchelada.github.io/discussions), one forum for all my projects.
+- **Bugs:** [open an issue](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/new/choose).
+- **No GitHub account:** [other ways to reach me](https://kombuchelada.github.io/#help).
+
+If the integration is useful to you, you can [support my work on Ko-fi](https://ko-fi.com/captain_dan).
+
 ## License
 
 [MIT](LICENSE). This is an independent project, not affiliated with or endorsed by Verizon. "Verizon" and "Fios" are trademarks of their owner, used here only to describe compatibility.

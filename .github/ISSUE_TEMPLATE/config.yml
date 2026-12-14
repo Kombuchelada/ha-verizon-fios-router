@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/Kombuchelada/kombuchelada.github.io/discussions
+    about: Questions, ideas and "is this supposed to happen?" go here. One forum covers all my projects.
