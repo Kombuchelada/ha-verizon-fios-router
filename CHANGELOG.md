@@ -9,6 +9,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- The password field in setup and re-authentication is masked, and password managers treat it as a password. It was a plain text box that showed the router's admin password on screen.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
