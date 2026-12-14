@@ -1,0 +1,149 @@
+/* Fios Router site: what the Kombuchelada kit (kit/kombuchelada.css) doesn't cover.
+   Every page links it after the kit: a top-level page as "site.css", a post at
+   posts/<slug>/index.html as "../../site.css"; Markdown pages get it from _layouts/default.html.
+   Kit tokens only, so dark mode keeps working. Meaning never rides on hue alone: links are
+   underlined, statuses are spelled out, and the diagram tells paths apart by line style. */
+
+:root {
+  --accent: #c8102e; /* the router in the icon */
+}
+
+/* The router icon has dark antennas on a transparent background: on a dark page it sits on
+   a light tile, as it did on the old site. */
+@media (prefers-color-scheme: dark) {
+  .k-pname img,
+  .k-plate-head img {
+    background: var(--ink);
+  }
+}
+
+/* The project name is long: on the narrowest phones it wraps instead of widening the page. */
+@media (max-width: 380px) {
+  .k-pname {
+    white-space: normal;
+  }
+}
+
+/* The hero's install line: the HACS custom repository, with a short label above it. */
+.k-cmd .fr-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.88rem;
+  color: var(--graphite);
+}
+
+/* FAQ questions stay headings (h3 inside summary), sized as the kit's summary text. */
+.k-faq summary h3 {
+  font: inherit;
+  margin: 0;
+}
+
+.k-faq details {
+  scroll-margin-top: 1rem;
+}
+
+/* Tables scroll inside themselves, never the page. A hand-written page wraps them in
+   .fr-scroll; Markdown tables, which can't be wrapped, scroll as blocks. */
+.fr-scroll {
+  overflow-x: auto;
+  margin: 0 0 1.5rem;
+}
+
+.fr-scroll > table {
+  margin: 0;
+}
+
+.k-prose > table {
+  display: block;
+  overflow-x: auto;
+}
+
+/* Long URLs, API paths and JSON bodies in running text and tables wrap rather than widen
+   the page. */
+p code,
+li code,
+td code {
+  overflow-wrap: anywhere;
+}
+
+/* Kramdown wraps fenced code in div.highlighter-rouge; the kit already styles the pre. */
+.k-prose .highlight {
+  margin: 0;
+}
+
+/* Diagrams: inline SVG drawn in the page's ink, so they follow light and dark. Paths are told
+   apart by line style (solid, dashed, heavy) and fill, never by hue. */
+
+.fr-diagram {
+  margin: 2rem 0;
+}
+
+.fr-diagram svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  color: var(--ink);
+}
+
+.fr-diagram figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--graphite);
+}
+
+.fr-diagram text {
+  fill: currentColor;
+  font-family: var(--f);
+  font-size: 22px;
+  text-anchor: middle;
+}
+
+.fr-diagram .strong {
+  font-weight: 700;
+}
+
+.fr-diagram .mono {
+  font-family: var(--mono);
+  font-size: 20px;
+}
+
+.fr-diagram .small {
+  font-size: 19px;
+}
+
+.fr-diagram .label {
+  text-anchor: start;
+  font-size: 19px;
+}
+
+.fr-diagram .inverse {
+  fill: var(--plate);
+}
+
+.fr-diagram .ink {
+  fill: currentColor;
+}
+
+.fr-diagram .box {
+  fill: var(--plate);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.fr-diagram .box.filled {
+  fill: currentColor;
+}
+
+.fr-diagram .flow {
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.fr-diagram .heavy {
+  stroke-width: 5;
+}
+
+.fr-diagram .dashed {
+  stroke-dasharray: 9 7;
+}
