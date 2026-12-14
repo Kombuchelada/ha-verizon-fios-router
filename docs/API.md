@@ -43,7 +43,7 @@ Setup checks the model before it sends the password, using only endpoints that n
 
 ### Mesh extenders
 
-Not yet seen on a router with extenders: this section comes from the admin page's own code (`static/js/main.*.js`, firmware 4.1.7.8822), which parses these responses with a schema.
+This section comes from the admin page's own code (`static/js/main.*.js`, firmware 4.1.7.8822), which parses these responses with a schema, and from one user's router with three `CHR30A-E` extenders on Ethernet backhaul (firmware 4.1.7.8826, hardware 0.0.4). There, `bitRate` 2.5 read 2.5 Gbps on System Info, and an extender that lost power dropped out of `extenderInfoList` rather than turning `None`, and was listed again on its own once power came back. Wi-Fi and coax backhaul and `ledStatus` values other than normal haven't been seen yet.
 
 `getRouterDetails` carries `extenderInfoList`, one entry per paired extender, and leaves it out when there are none. The admin page's System Info shows these entries. Each has:
 
@@ -74,7 +74,7 @@ Nothing else is ever written.
 | Guest Wi-Fi on/off | `POST /CRSP/updateWifiDetailsByNetworkType` `{"networkType":1,"wifiInfoList":[{"radioAlias":"WLAN_24G","enabled":true}]}`. A partial update, one entry per band. With SON on (`sonEnabled`, one SSID steered across bands) send only the `sonRadioAlias` band. The radios take 10–15 s to settle |
 | Block/allow one device's internet | `POST /CRSP/updateDeviceDetails/<MAC>` `{"blocked":true}` or `false`. The same block as the admin page's Devices → Block switch, not a parental-control rule |
 | Reboot | `POST /CRSP/updateRouterDetails` `{"action":0}` |
-| Speed test to one mesh extender | `POST /CRSP/startNodeSpeedTest` `{"ipAddress":"<extender ipv4Address>"}`, only when `getSpeedTestMode` is 1 or 2. Then `POST /CRSP/getNodeSpeedTestResult` every 5 s until download, upload and latency are all in, a 500, or 180 s. From the admin page's code; not yet run against extenders |
+| Speed test to one mesh extender | `POST /CRSP/startNodeSpeedTest` `{"ipAddress":"<extender ipv4Address>"}`, only when `getSpeedTestMode` is 1 or 2. The integration asks once, when the router first lists extenders, and makes the speed test entities only if so. Then `POST /CRSP/getNodeSpeedTestResult` every 5 s until download, upload and latency are all in, a 500, or 180 s. From the admin page's code; not yet run against extenders, because the one router with extenders seen so far answers 0 |
 
 ## Dangerous endpoints
 
@@ -83,5 +83,5 @@ Nothing else is ever written.
 
 ## Things that look useful and aren't
 
-- **Speed test.** `startNodeSpeedTest {"ipAddress":…}` tests the link to a mesh extender, not the WAN. `getSpeedTestMode` → `{"speedTestMode":N}`: 0 not supported (what a router without extenders answers), 1 extenders only, 2 full. The page polls `getNodeSpeedTestResult`: 200 while running, with `downloadMbps`, `uploadMbps` and `latencyMs` filled in as each stage finishes; 405 when no test has started; 500 with `errorMsg` on failure. So the 405 seen there may mean "no test", not "wrong method". The result's `ipAddress` names the extender under test. `getNodeSpeedTestHistory` → `{"historyList":[{"isExtender":0|1,"downloadMbps":…,"uploadMbps":…,"latencyMs":…,"date":…}]}` names no extender, so a past result can't be tied to one of several. The integration runs a test only when its button is pressed (see [Writes](#writes-the-integration-makes)).
+- **Speed test.** `startNodeSpeedTest {"ipAddress":…}` tests the link to a mesh extender, not the WAN. `getSpeedTestMode` → `{"speedTestMode":N}`: 0 not supported (what a router without extenders answers, and also firmware 4.1.7.8826 with three extenders, whose admin page then shows no speed test), 1 extenders only, 2 full. The page polls `getNodeSpeedTestResult`: 200 while running, with `downloadMbps`, `uploadMbps` and `latencyMs` filled in as each stage finishes; 405 when no test has started; 500 with `errorMsg` on failure. So the 405 seen there may mean "no test", not "wrong method". The result's `ipAddress` names the extender under test. `getNodeSpeedTestHistory` → `{"historyList":[{"isExtender":0|1,"downloadMbps":…,"uploadMbps":…,"latencyMs":…,"date":…}]}` names no extender, so a past result can't be tied to one of several. The integration runs a test only when its button is pressed (see [Writes](#writes-the-integration-makes)).
 - `getWifiStatus` and `getUpdateCheckStatus` are 404 on the CHR30A.

@@ -222,7 +222,7 @@ class FiosClient:
         return resp.get("report", {})
 
     async def speed_test_mode(self) -> int:
-        """0: no extender speed tests (a router without extenders), 1: extenders only, 2: all."""
+        """0: no extender speed tests (no extenders, or firmware without them), 1: extenders only, 2: all."""
         resp = await self.call("/CRSP/getSpeedTestMode")
         return int((resp or {}).get("speedTestMode", 0))
 
