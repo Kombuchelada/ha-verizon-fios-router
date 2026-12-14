@@ -1,2 +1,2 @@
-Copied from https://github.com/Kombuchelada/kombuchelada.github.io/tree/main/kit at a269e7a.
+Copied from https://github.com/Kombuchelada/kombuchelada.github.io/tree/main/kit at e529b9e.
 Do not edit: change the kit there and re-run scripts/sync-kit.sh.

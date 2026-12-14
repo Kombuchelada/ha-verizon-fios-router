@@ -88,8 +88,9 @@ pre {
   margin: 0 0 1.25rem;
 }
 pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+p code, li code, td code, dd code { overflow-wrap: anywhere; }
 
-table { border-collapse: collapse; width: 100%; background: var(--plate); border: 2px solid var(--plate-edge); border-radius: 6px; overflow: hidden; margin: 0 0 1.5rem; font-size: .97rem; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--plate); border: 2px solid var(--plate-edge); border-radius: 6px; overflow: hidden; margin: 0 0 1.5rem; font-size: .97rem; }
 th, td { text-align: left; vertical-align: top; padding: .65rem .9rem; border-bottom: 1px solid var(--rule); }
 th { font-stretch: 87%; font-weight: 650; color: var(--graphite); }
 tr:last-child td { border-bottom: 0; }
@@ -167,6 +168,7 @@ tr:last-child td { border-bottom: 0; }
 .k-sec > h2 { margin: 0 0 .6rem; }
 .k-sec > p, .k-sec > ul:not([class]), .k-sec > ol:not([class]) { max-width: var(--measure); color: var(--text-2); }
 .k-sec > h3 { margin: 1.75rem 0 .5rem; }
+.k-sec > .k-cells + p, .k-sec > .k-cells + pre { margin-top: 1.25rem; }
 .k-sec > ul:not([class]) > li, .k-sec > ol:not([class]) > li { margin-bottom: .35rem; }
 .k-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
 
@@ -198,6 +200,12 @@ tr:last-child td { border-bottom: 0; }
 .k-prose img { border-radius: 6px; border: 1px solid var(--rule); }
 .k-prose blockquote { margin: 1.5rem 0; padding: .25rem 0 .25rem 1.25rem; border-left: 4px solid var(--ink); }
 .k-prose table { font-size: .93rem; }
+.k-prose figure { margin: 1.75rem 0; }
+.k-prose figcaption { font-size: .9rem; color: var(--graphite); margin-top: .6rem; }
+.k-prose hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+.k-prose li + li { margin-top: .3rem; }
+.k-scroll { overflow-x: auto; margin: 0 0 1.5rem; }
+.k-scroll > table { margin: 0; }
 
 /* ---------- Footer: identical on every site ---------- */
 
@@ -239,7 +247,8 @@ tr:last-child td { border-bottom: 0; }
   .k-family nav { gap: 1rem; }
   .k-family .k-hide-m { display: none; }
   .k-pbar .k-wrap { flex-direction: column; align-items: flex-start; gap: .35rem; padding-top: .8rem; padding-bottom: .6rem; }
-  .k-pbar nav { gap: 1.1rem; max-width: 100%; padding-bottom: .2rem; }
+  .k-pbar nav { gap: .35rem 1.1rem; max-width: 100%; flex-wrap: wrap; overflow: visible; }
+  .k-pname { white-space: normal; }
   .k-hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 2rem 0 2.25rem; }
   .k-hero h1, .k-h1 { font-size: 2.3rem; }
   .k-lede { font-size: 1.05rem; }
