@@ -14,8 +14,10 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 import voluptuous as vol
 
 from custom_components.fios_router.const import DOMAIN
@@ -26,11 +28,32 @@ from .fake_router import USER, FakeRouter
 LOGIN = "/CRSP/open/login"
 
 
-async def test_config_flow_creates_entry(hass: HomeAssistant, router: FakeRouter) -> None:
+async def _password_field(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, flow_id: str
+) -> dict[str, str]:
+    """The password field's text options, as the frontend reads the form from HA's flow API."""
+    assert await async_setup_component(hass, "config", {})
+    client = await hass_client()
+    resp = await client.get(f"/api/config/config_entries/flow/{flow_id}")
+    assert resp.status == 200
+    fields = (await resp.json())["data_schema"]
+    field = next(f for f in fields if f["name"] == CONF_PASSWORD)
+    text = field.get("selector", {}).get("text", {})
+    return {k: text.get(k) for k in ("type", "autocomplete")}
+
+
+# Masked, and offered to password managers as the login password.
+PASSWORD_FIELD = {"type": "password", "autocomplete": "current-password"}
+
+
+async def test_config_flow_creates_entry(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, router: FakeRouter
+) -> None:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.FORM
+    assert await _password_field(hass, hass_client, result["flow_id"]) == PASSWORD_FIELD
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {CONF_HOST: router.base_url, CONF_USERNAME: USER, CONF_PASSWORD: router.password},
@@ -126,10 +149,14 @@ async def test_password_changed_starts_reauth_and_stops(
 
 
 async def test_reauth_flow_updates_password(
-    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    loaded: MockConfigEntry,
+    router: FakeRouter,
 ) -> None:
     router.password = "changed"
     result = await loaded.start_reauth_flow(hass)
+    assert await _password_field(hass, hass_client, result["flow_id"]) == PASSWORD_FIELD
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PASSWORD: "changed"}
     )

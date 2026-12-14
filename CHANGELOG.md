@@ -13,6 +13,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 - The extender **Speed test** button and its sensors appear only where the router says it can run extender speed tests. A CHR30A with three extenders on firmware 4.1.7.8826 says it can't, and its admin page has no such test, so the button only ever answered with an error there; the ones 0.2.0 made on such routers are removed. Discovery, backhaul, backhaul rate, status light and recovery after an extender loses power are now confirmed on three Ethernet-backhauled CHR30A-E extenders. ([#2](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/2))
 
+### Fixed
+
+- Setup and re-authentication declare the password field as a password explicitly. Home Assistant already showed it masked, because it masks any plain text field named "password"; the explicit field no longer depends on that. The HACS reviewers asked for it. ([#22](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/22))
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
