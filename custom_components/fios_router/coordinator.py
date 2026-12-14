@@ -89,6 +89,8 @@ class FiosCoordinator(DataUpdateCoordinator[RouterState]):
                 "guest_wifi": await c.guest_wifi(),
                 "firmware_upgrade": await c.firmware_upgrade_status(),
             }
+            snap = build_snapshot(raw)
+            await self.speed_tests.async_read_support(snap.extenders)
         except FiosAuthError as err:
             # Stops polling and opens a reauth flow; the router's lockout counter
             # never sees a second attempt with the same bad password.
@@ -96,7 +98,6 @@ class FiosCoordinator(DataUpdateCoordinator[RouterState]):
         except FiosError as err:
             raise UpdateFailed(str(err)) from err
 
-        snap = build_snapshot(raw)
         state = RouterState(snapshot=snap)
         self._derive_rates(state)
         self._derive_last_boot(state)

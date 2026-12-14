@@ -204,15 +204,19 @@ SPEED_TEST_DESCRIPTIONS = (
 async def async_setup_entry(
     hass: HomeAssistant, entry: FiosConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
+    speed_tests = entry.runtime_data.speed_tests
     async_add_entities(FiosSensor(entry.runtime_data, d) for d in DESCRIPTIONS)
     async_add_per_mac(
         entry,
         async_add_entities,
         lambda s: s.extenders,
-        lambda c, mac: (
-            *(ExtenderSensor(c, mac, d) for d in EXTENDER_DESCRIPTIONS),
-            *(SpeedTestSensor(c, mac, d) for d in SPEED_TEST_DESCRIPTIONS),
-        ),
+        lambda c, mac: (ExtenderSensor(c, mac, d) for d in EXTENDER_DESCRIPTIONS),
+    )
+    async_add_per_mac(
+        entry,
+        async_add_entities,
+        lambda s: s.extenders if speed_tests.supported else (),
+        lambda c, mac: (SpeedTestSensor(c, mac, d) for d in SPEED_TEST_DESCRIPTIONS),
     )
 
 

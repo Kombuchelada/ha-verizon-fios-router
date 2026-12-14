@@ -214,10 +214,39 @@ async def test_failed_speed_test_stops_asking(
     assert router.count("/CRSP/startNodeSpeedTest") == 2
 
 
-async def test_no_speed_test_where_the_router_cannot_run_one(
+async def test_no_speed_test_entities_where_the_router_cannot_run_one(
     hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
 ) -> None:
-    await _setup_with_extender(hass, entry, router, speed_test_mode=0)
-    with pytest.raises(HomeAssistantError, match="can't run extender speed tests"):
-        await _call(hass, "button", "press", "button.device_50_speed_test")
+    # 0.2.0 made them on every router with extenders; some firmware answers mode 0.
+    await _setup_with_extender(hass, entry, router, speed_test_mode=1)
+    registry = er.async_get(hass)
+    assert registry.async_get("button.device_50_speed_test")
+    router.data["/CRSP/getSpeedTestMode"] = {"speedTestMode": 0}
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    for entity_id in (
+        "button.device_50_speed_test",
+        "sensor.device_50_speed_test_download",
+        "sensor.device_50_speed_test_upload",
+        "sensor.device_50_speed_test_latency",
+    ):
+        assert registry.async_get(entity_id) is None, entity_id
+        assert hass.states.get(entity_id) is None, entity_id
+    assert hass.states.get("sensor.device_50_backhaul").state == "6 GHz"
     assert router.writes_seen() == []
+
+
+async def test_speed_test_appears_with_an_extender_paired_later(
+    hass: HomeAssistant, loaded: MockConfigEntry, router: FakeRouter
+) -> None:
+    assert router.count("/CRSP/getSpeedTestMode") == 0  # no extenders, nothing to ask
+    router.data["/CRSP/getRouterDetails"]["extenderInfoList"] = [extender_info(50)]
+    router.data["/CRSP/getSpeedTestMode"] = {"speedTestMode": 1}
+    await tick(hass, seconds=61)
+    assert hass.states.get("button.device_50_speed_test")
+    assert hass.states.get("sensor.device_50_speed_test_download").state == STATE_UNKNOWN
+
+    await tick(hass, seconds=61)
+    await tick(hass, seconds=61)
+    assert router.count("/CRSP/getSpeedTestMode") == 1  # asked once, not every poll
