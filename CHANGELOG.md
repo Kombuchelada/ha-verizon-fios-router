@@ -11,7 +11,7 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ### Fixed
 
-- The password field in setup and re-authentication is masked, and password managers treat it as a password. It was a plain text box that showed the router's admin password on screen.
+- Setup and re-authentication declare the password field as a password explicitly. Home Assistant already showed it masked, because it masks any plain text field named "password"; the explicit field no longer depends on that. The HACS reviewers asked for it.
 
 ## [0.2.0] - 2026-12-13
 

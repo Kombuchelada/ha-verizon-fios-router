@@ -28,17 +28,22 @@ from .fake_router import USER, FakeRouter
 LOGIN = "/CRSP/open/login"
 
 
-async def _password_field_type(
+async def _password_field(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, flow_id: str
-) -> str | None:
-    """The password field's input type, as the frontend reads the form from HA's flow API."""
+) -> dict[str, str]:
+    """The password field's text options, as the frontend reads the form from HA's flow API."""
     assert await async_setup_component(hass, "config", {})
     client = await hass_client()
     resp = await client.get(f"/api/config/config_entries/flow/{flow_id}")
     assert resp.status == 200
     fields = (await resp.json())["data_schema"]
     field = next(f for f in fields if f["name"] == CONF_PASSWORD)
-    return field.get("selector", {}).get("text", {}).get("type")
+    text = field.get("selector", {}).get("text", {})
+    return {k: text.get(k) for k in ("type", "autocomplete")}
+
+
+# Masked, and offered to password managers as the login password.
+PASSWORD_FIELD = {"type": "password", "autocomplete": "current-password"}
 
 
 async def test_config_flow_creates_entry(
@@ -48,8 +53,7 @@ async def test_config_flow_creates_entry(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.FORM
-    # Masked, not a plain text box.
-    assert await _password_field_type(hass, hass_client, result["flow_id"]) == "password"
+    assert await _password_field(hass, hass_client, result["flow_id"]) == PASSWORD_FIELD
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {CONF_HOST: router.base_url, CONF_USERNAME: USER, CONF_PASSWORD: router.password},
@@ -152,7 +156,7 @@ async def test_reauth_flow_updates_password(
 ) -> None:
     router.password = "changed"
     result = await loaded.start_reauth_flow(hass)
-    assert await _password_field_type(hass, hass_client, result["flow_id"]) == "password"
+    assert await _password_field(hass, hass_client, result["flow_id"]) == PASSWORD_FIELD
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PASSWORD: "changed"}
     )

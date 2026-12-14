@@ -23,8 +23,10 @@ from .const import (
 )
 from .coordinator import FiosConfigEntry, create_client
 
-# Masked on screen, and offered to password managers as a password.
-PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+# An explicit password field: masked, and offered to password managers as the login password.
+PASSWORD = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")
+)
 
 USER_SCHEMA = vol.Schema(
     {
