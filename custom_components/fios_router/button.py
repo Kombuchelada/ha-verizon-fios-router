@@ -18,9 +18,13 @@ PARALLEL_UPDATES = 1
 async def async_setup_entry(
     hass: HomeAssistant, entry: FiosConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
+    speed_tests = entry.runtime_data.speed_tests
     async_add_entities([RebootButton(entry.runtime_data)])
     async_add_per_mac(
-        entry, async_add_entities, lambda s: s.extenders, lambda c, mac: (SpeedTestButton(c, mac),)
+        entry,
+        async_add_entities,
+        lambda s: s.extenders if speed_tests.supported else (),
+        lambda c, mac: (SpeedTestButton(c, mac),),
     )
 
 
