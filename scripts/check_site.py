@@ -2,7 +2,7 @@
 
     python3 scripts/check_site.py OUT_DIR [--vnu PATH] [--readme README.md ...]
 
-- Every HTML page and style.css pass the W3C Nu validator (vnu) with no errors.
+- Every HTML page and stylesheet pass the W3C Nu validator (vnu) with no errors.
   --vnu, or $VNU, names the validator: the native `vnu` binary or `vnu.jar` (run with java).
 - Every <script type="application/ld+json"> block parses as JSON.
 - Every internal link and image resolves to a built file, and every #fragment to an id
@@ -191,13 +191,14 @@ def main() -> int:
         failures.append("no validator: pass --vnu or set VNU")
     else:
         cmd = ["java", "-jar", args.vnu] if args.vnu.endswith(".jar") else [args.vnu]
-        cmd += ["--errors-only", "--also-check-css", *map(str, pages), str(root / "style.css")]
+        sheets = sorted(root.rglob("*.css"))
+        cmd += ["--errors-only", "--also-check-css", *map(str, pages + sheets)]
         result = subprocess.run(cmd, capture_output=True, text=True)
         out = (result.stdout + result.stderr).strip()
         if result.returncode != 0:
             failures.append(f"vnu:\n{out}")
         else:
-            print(f"vnu: no errors in {len(pages)} pages and the stylesheet")
+            print(f"vnu: no errors in {len(pages)} pages and {len(sheets)} stylesheets")
 
     for f in failures:
         print(f"FAIL {f}", file=sys.stderr)

@@ -7,11 +7,13 @@
     <meta name="description" content="{{ page.description | strip | escape }}">
     <link rel="canonical" href="{{ page.url | absolute_url }}">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#e7eaee" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#131619" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/png" href="images/icon.png">
     <link rel="apple-touch-icon" href="images/icon.png">
-    <link rel="stylesheet" href="style.css">
+    <link rel="preload" href="kit/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="kit/kombuchelada.css">
+    <link rel="stylesheet" href="site.css">
 
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="{{ site.title }}">
@@ -25,52 +27,31 @@
   </head>
   <body>
     <!-- Markdown pages at the top of the site use this layout; its header and footer are the
-         same markup as index.html's. -->
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="wrap header-row">
-        <a class="brand" href="./">
-          <img src="images/icon.png" width="40" height="40" alt="">
-          <span>Fios Router for Home Assistant</span>
-        </a>
-        <nav aria-label="Site">
-          <ul>
-            <li><a href="./#features">Features</a></li>
-            <li><a href="./#install">Install</a></li>
-            <li><a href="./#faq">FAQ</a></li>
-            <li><a href="API.html">API notes</a></li>
-            <li><a href="https://github.com/Kombuchelada/ha-verizon-fios-router">GitHub</a></li>
-          </ul>
-        </nav>
-      </div>
-    </header>
+         same markup as index.html's. The API notes page marks its nav entry as current. -->
+    <a class="k-skip" href="#main">Skip to content</a>
+    <header class="k-family"><div class="k-wrap"><a class="k-mark" href="https://kombuchelada.github.io/">Kombuchelada</a>
+      <nav aria-label="Kombuchelada"><a class="k-hide-m" href="https://kombuchelada.github.io/#projects">All projects</a><a href="https://kombuchelada.github.io/#help">Get help</a><a href="https://ko-fi.com/captain_dan">Support on Ko-fi</a></nav></div></header>
+    <header class="k-pbar"><div class="k-wrap"><a class="k-pname" href="./"><img src="images/icon.png" width="30" height="30" alt="">Fios Router for Home Assistant</a>
+      <nav aria-label="Site"><a href="./#features">Features</a><a href="./#install">Install</a><a href="./#faq">FAQ</a><a href="API.html"{% if page.url == "/API.html" %} aria-current="page"{% endif %}>API notes</a><a href="https://github.com/Kombuchelada/ha-verizon-fios-router">GitHub</a></nav></div></header>
 
-    <main id="main">
-      <article class="wrap prose">
+    <main id="main" class="k-wrap">
+      <article class="k-prose">
 {{ content }}
       </article>
     </main>
 
-    <footer class="site-footer">
-      <div class="wrap">
-        <p>
-          An independent project, not affiliated with or endorsed by Verizon. “Verizon” and “Fios”
-          are trademarks of their owner, used only to describe compatibility.
-        </p>
-        <p>
-          Released under the
-          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/LICENSE">MIT License</a>.
-        </p>
-        <p>
-          <a href="https://ko-fi.com/captain_dan">Support this project on Ko-fi</a> ·
-          <a href="https://kombuchelada.github.io">Help and my other projects</a>
-        </p>
-        <p>
-          Visits are counted anonymously with
-          <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>, without cookies.
-        </p>
+    <footer class="k-foot"><div class="k-wrap">
+      <div><strong>Kombuchelada</strong><br>Fios Router for Home Assistant is one of a dozen small, free tools.</div>
+      <div class="k-links"><a href="https://github.com/Kombuchelada/kombuchelada.github.io/discussions">Ask a question</a><a href="https://github.com/Kombuchelada/ha-verizon-fios-router/issues/new/choose">Report a bug</a><a href="https://ko-fi.com/captain_dan">Support on Ko-fi</a><a href="https://kombuchelada.github.io/">All projects</a></div>
+      <div class="k-notes">
+        <p>An independent project, not affiliated with or endorsed by Verizon. “Verizon” and “Fios”
+          are trademarks of their owner, used only to describe compatibility.</p>
+        <p>Released under the
+          <a href="https://github.com/Kombuchelada/ha-verizon-fios-router/blob/main/LICENSE">MIT License</a>.</p>
+        <p>Visits are counted anonymously with
+          <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>, without cookies.</p>
       </div>
-    </footer>
+    </div></footer>
     <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "db69011cd27e475a91346038a0aadecf"}'></script><!-- End Cloudflare Web Analytics -->
   </body>
 </html>
