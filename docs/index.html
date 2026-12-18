@@ -93,7 +93,7 @@
             "name": "How do I install it with HACS?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "In HACS, open Custom repositories and add https://github.com/Kombuchelada/ha-verizon-fios-router with type Integration. Download Verizon Fios Router, restart Home Assistant, then add it under Settings, Devices & services. It needs Home Assistant 2026.8.0 or newer."
+              "text": "In Settings, Marketplace (Home Assistant 2026.11 and newer) or in HACS, search for Verizon Fios Router and open the one by Kombuchelada (Verizon FiOS Router by skircr115 is for the CR1000A). Install it, restart Home Assistant if asked, then add it under Settings, Devices & services. It needs Home Assistant 2026.8.0 or newer."
             }
           }
         ]
@@ -124,7 +124,7 @@
             <a class="k-btn k-primary" href="#install">Install with HACS</a>
             <a class="k-btn" href="https://github.com/Kombuchelada/ha-verizon-fios-router">View on GitHub</a>
           </div>
-          <div class="k-cmd"><span class="fr-label">HACS custom repository, type Integration</span><code>https://github.com/Kombuchelada/ha-verizon-fios-router</code></div>
+          <div class="k-cmd"><span class="fr-label">Search the Marketplace or HACS for</span><code>Verizon Fios Router</code></div>
           <p class="k-fine">Free and open source (MIT) · Home Assistant 2026.8 or newer · Tested on the CHR30A</p>
         </div>
         <aside class="k-plate" aria-label="Fios Router for Home Assistant at a glance">
@@ -133,7 +133,7 @@
           <dl class="k-specs">
             <div><dt>Router</dt><dd>Verizon CHR30A, firmware 4.1.7.8822</dd></div>
             <div><dt>Needs</dt><dd>Home Assistant 2026.8.0 or newer</dd></div>
-            <div><dt>Install</dt><dd>HACS custom repository, or manual</dd></div>
+            <div><dt>Install</dt><dd>Marketplace or HACS, or manual</dd></div>
             <div><dt>Connection</dt><dd>Local polling, no cloud, no Verizon account</dd></div>
             <div><dt>Writes</dt><dd>Five, and never a factory reset</dd></div>
             <div><dt>License</dt><dd>MIT</dd></div>
@@ -256,13 +256,16 @@
 
       <section class="k-sec" aria-labelledby="install">
         <h2 id="install">Install</h2>
-        <h3>HACS</h3>
+        <h3>Marketplace or HACS</h3>
+        <p>Home Assistant 2026.11 and newer include HACS as <strong>Settings → Marketplace</strong>;
+          on older releases, use HACS itself.</p>
         <ol>
-          <li>HACS → ⋮ → <strong>Custom repositories</strong>. Add
-            <code>https://github.com/Kombuchelada/ha-verizon-fios-router</code>, type
-            <strong>Integration</strong>.</li>
-          <li>Find <strong>Verizon Fios Router</strong> in HACS, download it, and restart Home
-            Assistant.</li>
+          <li>In the Marketplace or HACS, search for <strong>Verizon Fios Router</strong> and open the one by
+            <strong>Kombuchelada</strong>, or
+            <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=Kombuchelada&amp;repository=ha-verizon-fios-router&amp;category=integration">open it in your Home Assistant</a>.
+            The search also shows <strong>Verizon FiOS Router</strong> by skircr115, which is for
+            the CR1000A.</li>
+          <li>Install (in HACS: Download) it, and restart Home Assistant if asked.</li>
           <li><strong>Settings → Devices &amp; services → Add integration → Verizon Fios
             Router</strong>. Enter the router's address (default <code>192.168.1.1</code>) and its
             admin password, which is on its label unless you changed it.</li>
@@ -319,10 +322,10 @@
 
           <details>
             <summary><h3>How do I install it with HACS?</h3></summary>
-            <p>In HACS, open <strong>Custom repositories</strong> and add
-              <code>https://github.com/Kombuchelada/ha-verizon-fios-router</code> with type
-              <strong>Integration</strong>. Download <strong>Verizon Fios Router</strong>, restart Home
-              Assistant, then add it under <strong>Settings → Devices &amp; services</strong>. It needs
+            <p>In <strong>Settings → Marketplace</strong> (Home Assistant 2026.11 and newer) or in
+              HACS, search for <strong>Verizon Fios Router</strong> and open the one by
+              <strong>Kombuchelada</strong> (<strong>Verizon FiOS Router</strong> by skircr115 is for
+              the CR1000A). Install it, restart Home Assistant if asked, then add it under <strong>Settings → Devices &amp; services</strong>. It needs
               Home Assistant 2026.8.0 or newer.</p>
           </details>
         </div>
