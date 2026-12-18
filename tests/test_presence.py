@@ -6,13 +6,16 @@ import copy
 
 from homeassistant.const import STATE_HOME, STATE_NOT_HOME
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
+
+from custom_components.fios_router.const import DOMAIN
 
 from . import tick
 from .fake_router import FakeRouter
 
 ONLINE_MAC = "02:00:00:00:00:06"  # device-1, wired, 192.168.1.101 in the fixture
+OTHER_MAC = "02:00:00:00:00:07"  # device-2, also a client in the fixture
 NEW_MAC = "02:00:00:00:AA:01"
 
 
@@ -49,14 +52,52 @@ class _Announcements:
         ]
 
 
-async def test_a_tracker_per_client_disabled_by_default(
-    hass: HomeAssistant, loaded: MockConfigEntry
-) -> None:
-    entity_id = _tracker_id(hass, ONLINE_MAC)
-    assert entity_id is not None
-    assert (
-        er.async_get(hass).async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+def _other_integration_knows(hass: HomeAssistant, mac: str) -> MockConfigEntry:
+    """Another integration's device with this MAC, as a phone's own integration makes."""
+    other = MockConfigEntry(domain="other_integration")
+    other.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id, connections={(dr.CONNECTION_NETWORK_MAC, mac)}
     )
+    return other
+
+
+async def test_tracker_is_enabled_and_has_a_device_only_when_another_integration_knows_the_mac(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
+) -> None:
+    _other_integration_knows(hass, ONLINE_MAC)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    entities, devices = er.async_get(hass), dr.async_get(hass)
+
+    known = entities.async_get(_tracker_id(hass, ONLINE_MAC))
+    assert known.disabled_by is None
+    device = devices.async_get(known.device_id)
+    assert device.config_entry_id == entry.entry_id
+    assert (dr.CONNECTION_NETWORK_MAC, dr.format_mac(ONLINE_MAC)) in device.connections
+
+    unknown = entities.async_get(_tracker_id(hass, OTHER_MAC))
+    assert unknown.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert unknown.device_id is None
+
+
+async def test_setup_removes_this_entrys_devices_without_entities(
+    hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
+) -> None:
+    """Home Assistant 2026.11 made a device per tracker; unlinked trackers leave them empty."""
+    devices = dr.async_get(hass)
+    gone = "02:00:00:00:EE:01"  # not a client of the fake router: nothing links to it
+    stale = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, connections={(dr.CONNECTION_NETWORK_MAC, gone)}
+    )
+    other = _other_integration_knows(hass, gone)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert devices.async_get(stale.id) is None
+    assert devices.async_get_device_by_identifier((DOMAIN, entry.unique_id), entry.entry_id)
+    assert len(dr.async_entries_for_config_entry(devices, other.entry_id)) == 1
 
 
 async def test_tracker_follows_router_status(
