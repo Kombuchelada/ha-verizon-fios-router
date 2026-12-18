@@ -9,6 +9,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- The integration is in the HACS default catalog: install it by searching **Verizon Fios Router** in HACS, or in **Settings → Marketplace** on Home Assistant 2026.11 and newer. Adding the repository as a custom repository is no longer needed. The install instructions in the README and on the project site say so, as the HACS reviewers suggested. ([hacs/default#15905](https://github.com/hacs/default/pull/15905))
+
 ## [0.2.1] - 2026-12-14
 
 ### Changed

@@ -6,7 +6,7 @@ A **Verizon Fios** router integration for **Home Assistant**, tested on the **CH
 [![Tests](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/tests.yml/badge.svg)](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/tests.yml)
 [![Lint](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/lint.yml/badge.svg)](https://github.com/Kombuchelada/ha-verizon-fios-router/actions/workflows/lint.yml)
 [![Latest release](https://img.shields.io/github/v/release/Kombuchelada/ha-verizon-fios-router)](https://github.com/Kombuchelada/ha-verizon-fios-router/releases/latest)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Kombuchelada&repository=ha-verizon-fios-router&category=integration)
 
 Project site: **[kombuchelada.github.io/ha-verizon-fios-router](https://kombuchelada.github.io/ha-verizon-fios-router/)**
 
@@ -55,10 +55,12 @@ Requires Home Assistant **2026.8.0** or newer.
 
 ## Installation
 
-### HACS (recommended)
+### HACS or Marketplace (recommended)
 
-1. HACS → ⋮ → **Custom repositories**. Add `https://github.com/Kombuchelada/ha-verizon-fios-router`, type **Integration**.
-2. Find **Verizon Fios Router** in HACS, download it, and restart Home Assistant.
+Home Assistant 2026.11 and newer include HACS as **Settings → Marketplace**; on older releases, use HACS itself.
+
+1. In the Marketplace or HACS, search for **Verizon Fios Router** and open the one by **Kombuchelada**, or [open it in your Home Assistant](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Kombuchelada&repository=ha-verizon-fios-router&category=integration). The search also shows **Verizon FiOS Router** by skircr115, which is for the CR1000A.
+2. Install (in HACS: Download) it, and restart Home Assistant if asked.
 
 ### Manual
 
