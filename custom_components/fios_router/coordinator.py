@@ -56,6 +56,8 @@ class RouterState:
 
 class FiosCoordinator(DataUpdateCoordinator[RouterState]):
     config_entry: FiosConfigEntry
+    # The router's device registry ID, which setup sets before the platforms.
+    router_device_id: str
 
     def __init__(self, hass: HomeAssistant, entry: FiosConfigEntry, client: FiosClient) -> None:
         super().__init__(
