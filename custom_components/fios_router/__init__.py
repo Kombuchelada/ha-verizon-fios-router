@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.typing import UNDEFINED
 
 from .const import DOMAIN
 from .coordinator import FiosConfigEntry, FiosCoordinator, create_client
@@ -55,15 +56,13 @@ def _async_unlink_trackers_known_nowhere_else(hass: HomeAssistant, entry: FiosCo
         connection = (dr.CONNECTION_NETWORK_MAC, tracker.unique_id)
         if known_elsewhere(hass, entry.entry_id, connection):
             continue
+        changes: dict[str, Any] = {"device_id": None}
         # A tracker turned off with its device would have no device to stay off
         # with, and Home Assistant 2026.12 would turn it back on. Keep it off,
         # as the user's choice, which they can undo.
-        disabled_by = (
-            er.RegistryEntryDisabler.USER
-            if tracker.disabled_by is er.RegistryEntryDisabler.DEVICE
-            else UNDEFINED
-        )
-        entities.async_update_entity(tracker.entity_id, device_id=None, disabled_by=disabled_by)
+        if tracker.disabled_by is er.RegistryEntryDisabler.DEVICE:
+            changes["disabled_by"] = er.RegistryEntryDisabler.USER
+        entities.async_update_entity(tracker.entity_id, **changes)
 
 
 @callback
