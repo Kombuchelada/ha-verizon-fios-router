@@ -34,11 +34,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: FiosConfigEntry) -> bool
     entry.runtime_data = coordinator
     # Before the platforms, so the extenders' devices can name the router's as
     # the device they connect through.
-    coordinator.router_device_id = (
-        dr.async_get(hass)
-        .async_get_or_create(config_entry_id=entry.entry_id, **router_device_info(coordinator))
-        .id
+    devices = dr.async_get(hass)
+    router_device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, **router_device_info(coordinator)
     )
+    coordinator.router_device_id = router_device.id
 
     async def _logout(_: Event) -> None:
         await coordinator.client.async_logout()
