@@ -9,6 +9,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-18
+
 ### Fixed
 
 - Device trackers for clients the router no longer lists, for example ones removed in the router's admin page, now also leave the per-client devices Home Assistant 2026.11 gave them, and setup removes those devices. 0.2.2 left them, and the integration offers no way to delete them. On 2026.8 to 2026.10, a tracker whose MAC another integration knew now loses its device too once that integration's device is gone. A tracker you turned off by turning off its device stays off, now as disabled by you. As before, a tracker keeps its device while another integration knows its MAC, and any name or area you gave a removed device goes with it. ([#31](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/31))
@@ -61,7 +63,8 @@ First public release.
 - Config flow with reauth, adjustable poll interval, redacted diagnostics.
 - Tested on the Verizon CHR30A, firmware 4.1.7.8822. Requires Home Assistant 2026.8.0 or newer.
 
-[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.1...v0.2.0
