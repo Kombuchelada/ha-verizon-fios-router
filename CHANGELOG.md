@@ -9,6 +9,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- No more startup warning on Home Assistant 2026.12 and newer that the integration uses the deprecated alias `UNDEFINED`, which 0.2.3 introduced and Home Assistant 2027.12 removes. ([#34](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/34))
+
 ## [0.2.3] - 2026-12-18
 
 ### Fixed
