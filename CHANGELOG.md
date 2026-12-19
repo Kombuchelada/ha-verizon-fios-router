@@ -9,6 +9,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-18
+
 ### Changed
 
 - The integration is in the HACS default catalog: install it by searching **Verizon Fios Router** in HACS, or in **Settings → Marketplace** on Home Assistant 2026.11 and newer. Adding the repository as a custom repository is no longer needed. The install instructions in the README and on the project site say so, as the HACS reviewers suggested. ([hacs/default#15905](https://github.com/hacs/default/pull/15905))
@@ -55,7 +57,8 @@ First public release.
 - Config flow with reauth, adjustable poll interval, redacted diagnostics.
 - Tested on the Verizon CHR30A, firmware 4.1.7.8822. Requires Home Assistant 2026.8.0 or newer.
 
-[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.1.0...v0.1.1
