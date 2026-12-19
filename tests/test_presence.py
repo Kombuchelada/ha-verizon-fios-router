@@ -86,9 +86,21 @@ async def test_setup_removes_this_entrys_devices_without_entities(
 ) -> None:
     """Home Assistant 2026.11 made a device per tracker; unlinked trackers leave them empty."""
     devices = dr.async_get(hass)
-    gone = "02:00:00:00:EE:01"  # not a client of the fake router: nothing links to it
+    # Neither MAC is a client of the fake router, so setup links nothing to them.
+    gone, disabled = "02:00:00:00:EE:01", "02:00:00:00:EE:02"
     stale = devices.async_get_or_create(
         config_entry_id=entry.entry_id, connections={(dr.CONNECTION_NETWORK_MAC, gone)}
+    )
+    kept = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, connections={(dr.CONNECTION_NETWORK_MAC, disabled)}
+    )
+    er.async_get(hass).async_get_or_create(
+        "device_tracker",
+        DOMAIN,
+        disabled,
+        config_entry=entry,
+        device_id=kept.id,
+        disabled_by=er.RegistryEntryDisabler.USER,
     )
     other = _other_integration_knows(hass, gone)
 
@@ -96,6 +108,7 @@ async def test_setup_removes_this_entrys_devices_without_entities(
     await hass.async_block_till_done()
 
     assert devices.async_get(stale.id) is None
+    assert devices.async_get(kept.id), "a device whose only entity is disabled stays"
     assert devices.async_get_device_by_identifier((DOMAIN, entry.unique_id), entry.entry_id)
     assert len(dr.async_entries_for_config_entry(devices, other.entry_id)) == 1
 

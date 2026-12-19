@@ -15,7 +15,7 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ### Fixed
 
-- Device trackers on Home Assistant 2026.11 and newer: no more warning at startup that the integration "does not provide device info for its ScannerEntity device tracker", no device per connected client, and a new tracker is again enabled by default when another integration already knows its MAC, as on earlier versions. A tracker gets a device only for a MAC another integration knows. Setup removes the per-client devices 2026.11 created that no entity uses any more. ([#27](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/27))
+- Device trackers on Home Assistant 2026.11 and newer: no more warning at startup that the integration "does not provide device info for its ScannerEntity device tracker", no device per connected client, and a new tracker is again enabled by default when another integration already knows its MAC, as on earlier versions. A tracker gets a device only for a MAC another integration knows. Setup removes the per-client devices 2026.11 created that no entity uses any more, and any name or area you gave one of those devices goes with it. ([#27](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/27))
 
 ## [0.2.1] - 2026-12-14
 
