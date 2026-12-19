@@ -10,6 +10,6 @@ Short records of the decisions that shape this integration: the context, what wa
 | [0004](0004-factory-reset-unreachable.md) | Five writes, and the factory reset is unreachable |
 | [0005](0005-secrets-stop-at-the-parser.md) | The Wi-Fi passphrase stops at the parser, and diagnostics are redacted |
 | [0006](0006-https-fake-router.md) | Test against an HTTPS fake router, not a mocked client |
-| [0007](0007-tracker-device-info-and-empty-device-cleanup.md) | Trackers set their device through attributes, and setup removes empty per-client devices |
+| [0007](0007-tracker-device-info-and-empty-device-cleanup.md) | Trackers set their device through attributes, and setup unlinks the ones no other integration knows and removes empty per-client devices |
 
 To add one, take the next number and keep it short. A decision earns a record when it's hard to undo, would surprise a reader of the code, and came from a real trade-off. Name the test that pins it, and check that the test fails when the decision is broken on purpose.

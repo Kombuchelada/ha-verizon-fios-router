@@ -5,9 +5,11 @@ from __future__ import annotations
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.typing import UNDEFINED
 
 from .const import DOMAIN
 from .coordinator import FiosConfigEntry, FiosCoordinator, create_client
+from .entity import known_elsewhere
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -35,8 +37,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: FiosConfigEntry) -> bool
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _logout))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _async_unlink_trackers_known_nowhere_else(hass, entry)
     _async_remove_empty_devices(hass, entry)
     return True
+
+
+@callback
+def _async_unlink_trackers_known_nowhere_else(hass: HomeAssistant, entry: FiosConfigEntry) -> None:
+    """Take every tracker of this entry whose MAC no other integration knows off
+    its device. Trackers the router lists again do this themselves on Home
+    Assistant 2026.11 and newer; this also reaches the ones it no longer lists,
+    which no setup creates again."""
+    entities = er.async_get(hass)
+    for tracker in er.async_entries_for_config_entry(entities, entry.entry_id):
+        if tracker.domain != Platform.DEVICE_TRACKER or tracker.device_id is None:
+            continue
+        connection = (dr.CONNECTION_NETWORK_MAC, tracker.unique_id)
+        if known_elsewhere(hass, entry.entry_id, connection):
+            continue
+        # A tracker turned off with its device would have no device to stay off
+        # with, and Home Assistant 2026.12 would turn it back on. Keep it off,
+        # as the user's choice, which they can undo.
+        disabled_by = (
+            er.RegistryEntryDisabler.USER
+            if tracker.disabled_by is er.RegistryEntryDisabler.DEVICE
+            else UNDEFINED
+        )
+        entities.async_update_entity(tracker.entity_id, device_id=None, disabled_by=disabled_by)
 
 
 @callback

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -43,6 +44,12 @@ def async_add_per_client(
 ) -> None:
     """One entity per client MAC, now and for every MAC that appears later."""
     async_add_per_mac(entry, add, lambda s: s.clients, lambda c, mac: (factory(c, mac),))
+
+
+def known_elsewhere(hass: HomeAssistant, entry_id: str, connection: tuple[str, str]) -> bool:
+    """Whether another config entry has a device with this connection."""
+    devices = dr.async_get(hass).async_get_devices(connections={connection})
+    return any(d.config_entry_id != entry_id for d in devices)
 
 
 def client_name(coordinator: FiosCoordinator, mac: str) -> str:
