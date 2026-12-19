@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import FiosConfigEntry, FiosCoordinator
-from .entity import async_add_per_client, client_name
+from .entity import async_add_per_client, client_name, known_elsewhere
 from .models import Client
 
 PARALLEL_UPDATES = 0
@@ -26,12 +26,6 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: FiosConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     async_add_per_client(entry, async_add_entities, FiosTracker)
-
-
-def known_elsewhere(hass: HomeAssistant, entry_id: str, connection: tuple[str, str]) -> bool:
-    """Whether another config entry has a device with this connection."""
-    devices = dr.async_get(hass).async_get_devices(connections={connection})
-    return any(d.config_entry_id != entry_id for d in devices)
 
 
 class FiosTracker(CoordinatorEntity[FiosCoordinator], ScannerEntity):
