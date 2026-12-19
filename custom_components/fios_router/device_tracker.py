@@ -28,7 +28,7 @@ async def async_setup_entry(
     async_add_per_client(entry, async_add_entities, FiosTracker)
 
 
-def _known_elsewhere(hass: HomeAssistant, entry_id: str, connection: tuple[str, str]) -> bool:
+def known_elsewhere(hass: HomeAssistant, entry_id: str, connection: tuple[str, str]) -> bool:
     """Whether another config entry has a device with this connection."""
     devices = dr.async_get(hass).async_get_devices(connections={connection})
     return any(d.config_entry_id != entry_id for d in devices)
@@ -47,7 +47,7 @@ class FiosTracker(CoordinatorEntity[FiosCoordinator], ScannerEntity):
         # count any device with the MAC, this integration's own included, and
         # also enable a tracker when its MAC turns up later.
         connection = (dr.CONNECTION_NETWORK_MAC, mac)
-        known = _known_elsewhere(coordinator.hass, coordinator.config_entry.entry_id, connection)
+        known = known_elsewhere(coordinator.hass, coordinator.config_entry.entry_id, connection)
         self._attr_entity_registry_enabled_default = known
         self._attr_device_info = (
             DeviceInfo(connections={connection}, name=self._attr_hostname)

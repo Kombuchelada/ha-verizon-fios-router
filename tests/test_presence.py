@@ -81,34 +81,49 @@ async def test_tracker_is_enabled_and_has_a_device_only_when_another_integration
     assert unknown.device_id is None
 
 
-async def test_setup_removes_this_entrys_devices_without_entities(
+async def test_setup_unlinks_trackers_no_other_integration_knows_and_removes_empty_devices(
     hass: HomeAssistant, entry: MockConfigEntry, router: FakeRouter
 ) -> None:
-    """Home Assistant 2026.11 made a device per tracker; unlinked trackers leave them empty."""
-    devices = dr.async_get(hass)
-    # Neither MAC is a client of the fake router, so setup links nothing to them.
-    gone, disabled = "02:00:00:00:EE:01", "02:00:00:00:EE:02"
-    stale = devices.async_get_or_create(
-        config_entry_id=entry.entry_id, connections={(dr.CONNECTION_NETWORK_MAC, gone)}
-    )
-    kept = devices.async_get_or_create(
-        config_entry_id=entry.entry_id, connections={(dr.CONNECTION_NETWORK_MAC, disabled)}
-    )
-    er.async_get(hass).async_get_or_create(
-        "device_tracker",
-        DOMAIN,
-        disabled,
-        config_entry=entry,
-        device_id=kept.id,
-        disabled_by=er.RegistryEntryDisabler.USER,
-    )
-    other = _other_integration_knows(hass, gone)
+    """Home Assistant 2026.11 made a device per tracker. Setup unlinks every tracker
+    whose MAC no other integration knows, listed by the router or not, then removes
+    this entry's devices left without entities."""
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    # None of these MACs is a client of the fake router, so setup creates no tracker for them.
+    empty, unknown, known = "02:00:00:00:EE:01", "02:00:00:00:EE:02", "02:00:00:00:EE:03"
+
+    def fallback_device(mac: str) -> dr.DeviceEntry:
+        return devices.async_get_or_create(
+            config_entry_id=entry.entry_id, connections={(dr.CONNECTION_NETWORK_MAC, mac)}
+        )
+
+    def tracker(mac: str, device: dr.DeviceEntry) -> er.RegistryEntry:
+        return entities.async_get_or_create(
+            "device_tracker",
+            DOMAIN,
+            mac,
+            config_entry=entry,
+            device_id=device.id,
+            disabled_by=er.RegistryEntryDisabler.USER,
+        )
+
+    stale = fallback_device(empty)
+    unknown_device, known_device = fallback_device(unknown), fallback_device(known)
+    unknown_tracker = tracker(unknown, unknown_device)
+    known_tracker = tracker(known, known_device)
+    other = _other_integration_knows(hass, known)
 
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
     assert devices.async_get(stale.id) is None
-    assert devices.async_get(kept.id), "a device whose only entity is disabled stays"
+    assert entities.async_get(unknown_tracker.entity_id).device_id is None
+    assert devices.async_get(unknown_device.id) is None
+    # Disabled, so cleanup has to count disabled entities to keep this device.
+    assert entities.async_get(known_tracker.entity_id).device_id == known_device.id
+    assert all(
+        entities.async_get(t.entity_id).disabled_by is er.RegistryEntryDisabler.USER
+        for t in (unknown_tracker, known_tracker)
+    )
     assert devices.async_get_device_by_identifier((DOMAIN, entry.unique_id), entry.entry_id)
     assert len(dr.async_entries_for_config_entry(devices, other.entry_id)) == 1
 
