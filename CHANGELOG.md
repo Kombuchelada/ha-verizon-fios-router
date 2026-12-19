@@ -11,7 +11,7 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ### Fixed
 
-- Device trackers for clients the router no longer lists, for example ones removed in the router's admin page, now also leave the per-client devices Home Assistant 2026.11 gave them, and setup removes those devices. 0.2.2 left them, and the integration offers no way to delete them. As before, a tracker keeps its device while another integration knows its MAC, and any name or area you gave a removed device goes with it. ([#31](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/31))
+- Device trackers for clients the router no longer lists, for example ones removed in the router's admin page, now also leave the per-client devices Home Assistant 2026.11 gave them, and setup removes those devices. 0.2.2 left them, and the integration offers no way to delete them. On 2026.8 to 2026.10, a tracker whose MAC another integration knew now loses its device too once that integration's device is gone. A tracker you turned off by turning off its device stays off, now as disabled by you. As before, a tracker keeps its device while another integration knows its MAC, and any name or area you gave a removed device goes with it. ([#31](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/31))
 
 ## [0.2.2] - 2026-12-18
 
