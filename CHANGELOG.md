@@ -12,6 +12,7 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 ### Fixed
 
 - No more startup warning on Home Assistant 2026.12 and newer that the integration uses the deprecated alias `UNDEFINED`, which 0.2.3 introduced and Home Assistant 2027.12 removes. ([#34](https://github.com/Kombuchelada/ha-verizon-fios-router/pull/34))
+- Routers with mesh extenders: no more startup warning on recent Home Assistant versions, such as 2026.12, that the integration passes the deprecated `via_device` parameter, which Home Assistant 2027.8 removes. Each extender's device still shows it is connected via the router's device. ([#35](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/35))
 
 ## [0.2.3] - 2026-12-18
 

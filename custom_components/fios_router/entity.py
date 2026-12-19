@@ -57,6 +57,21 @@ def client_name(coordinator: FiosCoordinator, mac: str) -> str:
     return client.name if client else mac
 
 
+def router_device_info(coordinator: FiosCoordinator) -> DeviceInfo:
+    """The router's device, as setup registers it and its entities name it."""
+    snap = coordinator.data.snapshot
+    return DeviceInfo(
+        identifiers={(DOMAIN, snap.serial)},
+        manufacturer="Verizon",
+        model=snap.model,
+        name="Fios router",
+        serial_number=snap.serial,
+        sw_version=snap.firmware,
+        hw_version=snap.hardware,
+        configuration_url=coordinator.client.base_url,
+    )
+
+
 class FiosEntity(CoordinatorEntity[FiosCoordinator]):
     _attr_has_entity_name = True
 
@@ -64,16 +79,7 @@ class FiosEntity(CoordinatorEntity[FiosCoordinator]):
         super().__init__(coordinator)
         snap = coordinator.data.snapshot
         self._attr_unique_id = f"{snap.serial}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, snap.serial)},
-            manufacturer="Verizon",
-            model=snap.model,
-            name="Fios router",
-            serial_number=snap.serial,
-            sw_version=snap.firmware,
-            hw_version=snap.hardware,
-            configuration_url=coordinator.client.base_url,
-        )
+        self._attr_device_info = router_device_info(coordinator)
 
 
 class FiosExtenderEntity(CoordinatorEntity[FiosCoordinator]):
@@ -96,7 +102,7 @@ class FiosExtenderEntity(CoordinatorEntity[FiosCoordinator]):
             serial_number=ext.serial or None,
             sw_version=ext.firmware or None,
             hw_version=ext.hardware or None,
-            via_device=(DOMAIN, snap.serial),
+            via_device_id=coordinator.router_device_id,
         )
 
     @property
