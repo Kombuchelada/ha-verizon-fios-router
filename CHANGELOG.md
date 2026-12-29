@@ -9,6 +9,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-28
+
 ### Fixed
 
 - No more startup warning on Home Assistant 2026.12 and newer that the integration calls `DeviceInfo.keys()` or unpacks it, which 0.2.4 introduced and Home Assistant 2027.12 stops supporting. ([#38](https://github.com/Kombuchelada/ha-verizon-fios-router/issues/38))
@@ -74,7 +76,8 @@ First public release.
 - Config flow with reauth, adjustable poll interval, redacted diagnostics.
 - Tested on the Verizon CHR30A, firmware 4.1.7.8822. Requires Home Assistant 2026.8.0 or newer.
 
-[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Kombuchelada/ha-verizon-fios-router/compare/v0.2.1...v0.2.2
