@@ -10,7 +10,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .const import DOMAIN
 from .coordinator import FiosConfigEntry, FiosCoordinator, create_client
-from .entity import known_elsewhere, router_device_info
+from .entity import known_elsewhere, router_device_fields
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -36,7 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: FiosConfigEntry) -> bool
     # the device they connect through.
     devices = dr.async_get(hass)
     router_device = devices.async_get_or_create(
-        config_entry_id=entry.entry_id, **router_device_info(coordinator)
+        config_entry_id=entry.entry_id, **router_device_fields(coordinator)
     )
     coordinator.router_device_id = router_device.id
 

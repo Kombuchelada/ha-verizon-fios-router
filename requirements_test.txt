@@ -3,3 +3,7 @@
 # pytest-cov and coverage, which CI uses for the coverage summary, are not
 # listed here: pytest-homeassistant-custom-component pins both itself.
 pytest-homeassistant-custom-component==0.13.373
+# Home Assistant doesn't cap this one, and 10.0.0 removed a function that
+# pytest-homeassistant-custom-component patches in every test. Drop the cap once
+# the version pinned above works with habluetooth 10.
+habluetooth<10

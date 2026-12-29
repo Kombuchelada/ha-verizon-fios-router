@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
@@ -57,19 +58,21 @@ def client_name(coordinator: FiosCoordinator, mac: str) -> str:
     return client.name if client else mac
 
 
-def router_device_info(coordinator: FiosCoordinator) -> DeviceInfo:
-    """The router's device, as setup registers it and its entities name it."""
+def router_device_fields(coordinator: FiosCoordinator) -> dict[str, Any]:
+    """The router's device, as setup registers it and its entities name it. A
+    dict, because setup unpacks it: Home Assistant 2026.12 deprecates unpacking
+    a DeviceInfo, and 2026.8 has no DeviceInfo.as_dict()."""
     snap = coordinator.data.snapshot
-    return DeviceInfo(
-        identifiers={(DOMAIN, snap.serial)},
-        manufacturer="Verizon",
-        model=snap.model,
-        name="Fios router",
-        serial_number=snap.serial,
-        sw_version=snap.firmware,
-        hw_version=snap.hardware,
-        configuration_url=coordinator.client.base_url,
-    )
+    return {
+        "identifiers": {(DOMAIN, snap.serial)},
+        "manufacturer": "Verizon",
+        "model": snap.model,
+        "name": "Fios router",
+        "serial_number": snap.serial,
+        "sw_version": snap.firmware,
+        "hw_version": snap.hardware,
+        "configuration_url": coordinator.client.base_url,
+    }
 
 
 class FiosEntity(CoordinatorEntity[FiosCoordinator]):
@@ -79,7 +82,7 @@ class FiosEntity(CoordinatorEntity[FiosCoordinator]):
         super().__init__(coordinator)
         snap = coordinator.data.snapshot
         self._attr_unique_id = f"{snap.serial}_{key}"
-        self._attr_device_info = router_device_info(coordinator)
+        self._attr_device_info = DeviceInfo(**router_device_fields(coordinator))
 
 
 class FiosExtenderEntity(CoordinatorEntity[FiosCoordinator]):
